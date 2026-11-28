@@ -1,0 +1,543 @@
+import { StatusBar } from 'expo-status-bar';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, BackHandler, Platform, StyleSheet, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { Toast } from './src/components/Toast';
+import { MAX_EXCL } from './src/data/menu';
+import { makeResultCode, makeRoomCode, parseRoom } from './src/logic/team';
+import {
+  applyRatingToTaste,
+  buildPool,
+  buildSlotPool,
+  buildWinReasons,
+  getPendingRating,
+} from './src/logic/tournament';
+import { INITIAL_WEATHER, fetchWeather } from './src/logic/weather';
+import { DuelScreen } from './src/screens/DuelScreen';
+import { HomeScreen } from './src/screens/HomeScreen';
+import { IntroScreen } from './src/screens/IntroScreen';
+import { SettingsScreen } from './src/screens/SettingsScreen';
+import { ShareCardScreen } from './src/screens/ShareCardScreen';
+import { SlotMachineScreen } from './src/screens/SlotMachineScreen';
+import { TasteScreen } from './src/screens/TasteScreen';
+import {
+  TeamFinishScreen,
+  TeamHomeScreen,
+  TeamInviteScreen,
+  TeamJoinScreen,
+  TeamTallyScreen,
+} from './src/screens/TeamScreens';
+import { WinScreen } from './src/screens/WinScreen';
+import {
+  EMPTY_TASTE,
+  clearTasteAndLog,
+  loadInitialState,
+  saveExcl,
+  saveHist,
+  saveLog,
+  saveTaste,
+  saveTeamMine,
+  saveTeamRoom,
+} from './src/storage/storage';
+import { COLORS } from './src/theme';
+import { openNaverMapNearby } from './src/utils/naverMap';
+import {
+  LogEntry,
+  MenuItem,
+  Mood,
+  ScreenName,
+  ShareCardParams,
+  TasteData,
+  TeamSession,
+  WeatherMode,
+  WeatherState,
+} from './src/types';
+
+function MainApp() {
+  const [ready, setReady] = useState(false);
+  const [screen, setScreen] = useState<ScreenName>('intro');
+
+  // Persisted data
+  const [hist, setHist] = useState<string[]>([]);
+  const [excl, setExcl] = useState<Set<string>>(new Set());
+  const [log, setLog] = useState<LogEntry[]>([]);
+  const [taste, setTaste] = useState<TasteData>(EMPTY_TASTE);
+  const [teamRoom, setTeamRoom] = useState<string | null>(null);
+  const [teamMine, setTeamMine] = useState<string | null>(null);
+
+  // Home context
+  const [picked, setPicked] = useState<Set<Mood>>(new Set());
+  const [weather, setWeather] = useState<WeatherState>(INITIAL_WEATHER);
+  const [wMode, setWMode] = useState<WeatherMode>('auto');
+
+  // Tournament & Slot state
+  const [pool, setPool] = useState<MenuItem[]>([]);
+  const [slotPool, setSlotPool] = useState<MenuItem[]>([]);
+  const [nextRound, setNextRound] = useState<MenuItem[]>([]);
+  const [matchIdx, setMatchIdx] = useState(0);
+  const [winner, setWinner] = useState<MenuItem | null>(null);
+  const [winReasons, setWinReasons] = useState<string[]>([]);
+
+  // Team state
+  const [teamSession, setTeamSession] = useState<TeamSession | null>(null);
+  const [teamResultCode, setTeamResultCode] = useState('');
+  const [tallyPrefill, setTallyPrefill] = useState('');
+  const [tallyAutoRun, setTallyAutoRun] = useState(false);
+
+  // Share card
+  const [shareParams, setShareParams] = useState<ShareCardParams | null>(null);
+
+  // Toast
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToastMsg(msg);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToastMsg(null), 2400);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    loadInitialState()
+      .then((data) => {
+        if (!active) return;
+        setHist(data.hist);
+        setExcl(new Set(data.excl));
+        setLog(data.log);
+        setTaste(data.taste);
+        setTeamRoom(data.teamRoom);
+        setTeamMine(data.teamMine);
+        setReady(true);
+      })
+      .catch(() => {
+        if (active) setReady(true);
+      });
+    fetchWeather().then((w) => {
+      if (active) setWeather(w);
+    });
+    return () => {
+      active = false;
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    };
+  }, []);
+
+  // Android hardware back button handling
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (screen === 'intro' || screen === 'home') return false;
+      if (screen === 'shareCard' && shareParams) {
+        setScreen(shareParams.returnTo);
+        return true;
+      }
+      if (
+        screen === 'teamInvite' ||
+        screen === 'teamJoin' ||
+        screen === 'teamTally' ||
+        (screen === 'duel' && teamSession)
+      ) {
+        setScreen('teamHome');
+        return true;
+      }
+      setTeamSession(null);
+      setScreen('home');
+      return true;
+    });
+    return () => sub.remove();
+  }, [screen, shareParams, teamSession]);
+
+  const pending = useMemo(() => getPendingRating(log), [log]);
+  const ratedCount = useMemo(
+    () => log.filter((x) => x.r === 1 || x.r === -1).length,
+    [log]
+  );
+
+  const goHome = useCallback(() => {
+    setTeamSession(null);
+    setScreen('home');
+  }, []);
+
+  const handleToggleMood = (mood: Mood) => {
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(mood)) next.delete(mood);
+      else next.add(mood);
+      return next;
+    });
+  };
+
+  const handleRate = (r: -1 | 0 | 1) => {
+    const last = log[log.length - 1];
+    if (!last || last.r !== undefined) return;
+    const nextLog = [...log.slice(0, -1), { ...last, r }];
+    setLog(nextLog);
+    saveLog(nextLog);
+
+    if (r !== 0) {
+      const nextTaste = applyRatingToTaste(taste, last.n, r);
+      setTaste(nextTaste);
+      saveTaste(nextTaste);
+      showToast(
+        r > 0 ? `${last.n}, 취향에 반영했어요 😋` : `${last.n}, 당분간 덜 나오게 할게요`
+      );
+    }
+  };
+
+  const handleToggleExcl = (name: string) => {
+    const next = new Set(excl);
+    if (next.has(name)) {
+      next.delete(name);
+    } else {
+      if (next.size >= MAX_EXCL) {
+        showToast(`최대 ${MAX_EXCL}개까지 제외할 수 있어요 (16강을 만들려면 16개가 남아야 해요)`);
+        return;
+      }
+      next.add(name);
+    }
+    setExcl(next);
+    saveExcl([...next]);
+  };
+
+  const handleClearExcl = () => {
+    const empty = new Set<string>();
+    setExcl(empty);
+    saveExcl([]);
+  };
+
+  const handleResetTaste = () => {
+    setTaste(EMPTY_TASTE);
+    setLog([]);
+    clearTasteAndLog();
+    showToast('취향 기록을 지웠어요');
+  };
+
+  const startSolo = () => {
+    const nextPool = buildPool({ excl, hist, taste, picked, weather, wMode });
+    setTeamSession(null);
+    setPool(nextPool);
+    setNextRound([]);
+    setMatchIdx(0);
+    setScreen('duel');
+  };
+
+  const openSlot = () => {
+    const nextSlot = buildSlotPool({ excl, hist, taste, picked, weather, wMode });
+    setTeamSession(null);
+    setSlotPool(nextSlot);
+    setScreen('slot');
+  };
+
+  const refreshSlot = () => {
+    const nextSlot = buildSlotPool({ excl, hist, taste, picked, weather, wMode });
+    setSlotPool(nextSlot);
+    showToast('새로운 15개 후보를 뽑았어요 🎲');
+  };
+
+  const finishSolo = (w: MenuItem) => {
+    const nextHist = [...hist, w.n].slice(-20);
+    setHist(nextHist);
+    saveHist(nextHist);
+
+    const closedLog = log.map((x) => (x.r === undefined ? { ...x, r: 0 as const } : x));
+    const nextLog: LogEntry[] = [...closedLog, { n: w.n, d: Date.now() }].slice(-100);
+    setLog(nextLog);
+    saveLog(nextLog);
+
+    const reasons = buildWinReasons({ winner: w, taste, picked, weather, wMode });
+    setWinner(w);
+    setWinReasons(reasons);
+    setScreen('win');
+  };
+
+  const finishTeam = (w: MenuItem, session: TeamSession) => {
+    const code = makeResultCode(session.code, w, session.lose);
+    setTeamMine(code);
+    saveTeamMine(code);
+    setWinner(w);
+    setTeamResultCode(code);
+    setScreen('teamFinish');
+  };
+
+  const handlePickDuel = (winItem: MenuItem, loseItem: MenuItem) => {
+    let updatedSession = teamSession;
+    if (teamSession) {
+      const roundSize = pool.length;
+      updatedSession = {
+        ...teamSession,
+        lose: {
+          ...teamSession.lose,
+          [roundSize]: [...(teamSession.lose[roundSize] || []), loseItem],
+        },
+      };
+      setTeamSession(updatedSession);
+    }
+
+    const updatedNext = [...nextRound, winItem];
+    const nextIdx = matchIdx + 2;
+
+    if (nextIdx >= pool.length) {
+      if (updatedNext.length === 1) {
+        if (updatedSession) finishTeam(updatedNext[0], updatedSession);
+        else finishSolo(updatedNext[0]);
+        return;
+      }
+      setPool(updatedNext);
+      setNextRound([]);
+      setMatchIdx(0);
+    } else {
+      setNextRound(updatedNext);
+      setMatchIdx(nextIdx);
+    }
+  };
+
+  // Team actions
+  const handleCreateRoom = () => {
+    const list = buildPool({ excl, hist, taste, picked, weather, wMode });
+    const code = makeRoomCode(list);
+    setTeamSession({ code, list, lose: {}, host: true });
+    setTeamRoom(code);
+    saveTeamRoom(code);
+    setScreen('teamInvite');
+  };
+
+  const handleJoinRoom = (input: string) => {
+    const parsed = parseRoom(input);
+    if (!parsed.ok) {
+      showToast(
+        parsed.err === 'len'
+          ? '메뉴 목록이 달라서 참여할 수 없어요. 방장과 같은 버전의 앱을 쓰세요.'
+          : '방 코드를 찾지 못했어요. 코드를 다시 확인해 주세요.'
+      );
+      return;
+    }
+    setTeamSession({ code: parsed.code, list: parsed.list, lose: {}, host: false });
+    setTeamRoom(parsed.code);
+    saveTeamRoom(parsed.code);
+    setScreen('teamJoin');
+  };
+
+  const startTeamPlay = () => {
+    if (!teamSession) return;
+    setTeamSession({ ...teamSession, lose: {} });
+    setPool([...teamSession.list]);
+    setNextRound([]);
+    setMatchIdx(0);
+    setScreen('duel');
+  };
+
+  const handleFindNearby = useCallback(
+    async (menu: MenuItem) => {
+      const ok = await openNaverMapNearby(menu.n);
+      if (!ok) showToast('네이버 지도를 열지 못했어요');
+    },
+    [showToast]
+  );
+
+  const openTally = (prefill = '') => {
+    const startText = prefill || (teamMine ? teamMine.toUpperCase() : '');
+    setTallyPrefill(startText);
+    setTallyAutoRun(Boolean(prefill));
+    setScreen('teamTally');
+  };
+
+  if (!ready) {
+    return (
+      <View style={styles.loading}>
+        <ActivityIndicator size="large" color={COLORS.primary} />
+      </View>
+    );
+  }
+
+  const isIntro = screen === 'intro';
+
+  return (
+    <View style={styles.outer}>
+      <StatusBar style={isIntro ? 'light' : 'dark'} />
+      {isIntro ? (
+        <View style={styles.introContainer}>
+          <IntroScreen onStart={goHome} />
+        </View>
+      ) : (
+        <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+          {screen === 'home' && (
+          <HomeScreen
+            picked={picked}
+            onToggleMood={handleToggleMood}
+            weather={weather}
+            wMode={wMode}
+            onChangeWMode={setWMode}
+            pending={pending}
+            onRate={handleRate}
+            hist={hist}
+            exclCount={excl.size}
+            ratedCount={ratedCount}
+            onStart={startSolo}
+            onOpenSlot={openSlot}
+            onOpenTeam={() => setScreen('teamHome')}
+            onOpenSettings={() => setScreen('settings')}
+            onOpenTaste={() => setScreen('taste')}
+          />
+        )}
+
+        {screen === 'duel' && pool[matchIdx] && pool[matchIdx + 1] && (
+          <DuelScreen
+            poolLength={pool.length}
+            matchIndex={matchIdx}
+            left={pool[matchIdx]}
+            right={pool[matchIdx + 1]}
+            isTeam={Boolean(teamSession)}
+            excl={excl}
+            onPick={handlePickDuel}
+            onExit={() => (teamSession ? setScreen('teamHome') : goHome())}
+          />
+        )}
+
+        {screen === 'slot' && (
+          <SlotMachineScreen
+            candidates={slotPool}
+            getReasons={(w) => buildWinReasons({ winner: w, taste, picked, weather, wMode })}
+            onConfirmWinner={finishSolo}
+            onFindNearby={handleFindNearby}
+            onRefreshCandidates={refreshSlot}
+            onBack={goHome}
+          />
+        )}
+
+        {screen === 'win' && winner && (
+          <WinScreen
+            winner={winner}
+            reasons={winReasons}
+            onShareCard={() => {
+              setShareParams({
+                menu: winner,
+                title: '오늘의 점심 우승!',
+                reasons: winReasons,
+                returnTo: 'home',
+              });
+              setScreen('shareCard');
+            }}
+            onFindNearby={() => handleFindNearby(winner)}
+            onAgain={startSolo}
+            onHome={goHome}
+          />
+        )}
+
+        {screen === 'settings' && (
+          <SettingsScreen
+            excl={excl}
+            onToggle={handleToggleExcl}
+            onClearAll={handleClearExcl}
+            onDone={goHome}
+          />
+        )}
+
+        {screen === 'taste' && (
+          <TasteScreen taste={taste} onBack={goHome} onReset={handleResetTaste} />
+        )}
+
+        {screen === 'shareCard' && shareParams && (
+          <ShareCardScreen
+            params={shareParams}
+            onBack={() => setScreen(shareParams.returnTo)}
+            onToast={showToast}
+          />
+        )}
+
+        {screen === 'teamHome' && (
+          <TeamHomeScreen
+            onCreateRoom={handleCreateRoom}
+            onJoinRoom={handleJoinRoom}
+            onOpenTally={() => openTally('')}
+            onHome={goHome}
+          />
+        )}
+
+        {screen === 'teamInvite' && teamSession && (
+          <TeamInviteScreen
+            session={teamSession}
+            onStartPlay={startTeamPlay}
+            onBack={() => setScreen('teamHome')}
+            onToast={showToast}
+          />
+        )}
+
+        {screen === 'teamJoin' && teamSession && (
+          <TeamJoinScreen
+            session={teamSession}
+            excl={excl}
+            onStartPlay={startTeamPlay}
+            onBack={() => setScreen('teamHome')}
+          />
+        )}
+
+        {screen === 'teamFinish' && winner && teamSession && (
+          <TeamFinishScreen
+            winner={winner}
+            resultCode={teamResultCode}
+            isHost={teamSession.host}
+            onOpenTally={(prefill) => openTally(prefill)}
+            onHome={goHome}
+            onToast={showToast}
+          />
+        )}
+
+        {screen === 'teamTally' && (
+          <TeamTallyScreen
+            initialText={tallyPrefill}
+            autoRun={tallyAutoRun}
+            roomCode={teamRoom}
+            onShareTeamCard={(menu, reasons) => {
+              setShareParams({
+                menu,
+                title: '오늘 팀 점심은!',
+                reasons,
+                returnTo: 'teamHome',
+              });
+              setScreen('shareCard');
+            }}
+            onFindNearby={handleFindNearby}
+            onBack={() => setScreen('teamHome')}
+          />
+        )}
+        </SafeAreaView>
+      )}
+
+      <Toast message={toastMsg} />
+    </View>
+  );
+}
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <MainApp />
+    </SafeAreaProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  outer: {
+    flex: 1,
+    backgroundColor: COLORS.bg,
+    alignItems: 'center',
+  },
+  introContainer: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 440,
+  },
+  container: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 440,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+  },
+  loading: {
+    flex: 1,
+    backgroundColor: COLORS.bg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

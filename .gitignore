@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Expo / Web build artifacts
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+mobile/expo-env.d.ts
+mobile/.metro-health-check*
+
+# Local-only docs, legacy prototype & duplicate image folder (mobile/assets/img/ is tracked)
+docs/
+index.html
+img/
+mobile/AGENTS.md
+
+# Temp files
+*.log
+.DS_Store
+Thumbs.db
