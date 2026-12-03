@@ -57,18 +57,18 @@ function drawCanvas(
   if (!g) return;
 
   const bg = g.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#fff4e0');
-  bg.addColorStop(1, '#ffd9a8');
+  bg.addColorStop(0, '#f2f4f6');
+  bg.addColorStop(1, '#e5e8eb');
   g.fillStyle = bg;
   g.fillRect(0, 0, W, H);
 
   g.textAlign = 'center';
   g.textBaseline = 'alphabetic';
-  g.fillStyle = '#8a6a4a';
+  g.fillStyle = '#4e5968';
   g.font = '600 44px ' + F;
   g.fillText('🍽️ 점심메뉴 월드컵', W / 2, 120);
 
-  g.fillStyle = '#3a2a1a';
+  g.fillStyle = '#191f28';
   g.font = '800 72px ' + F;
   g.fillText(title, W / 2, 230);
 
@@ -87,17 +87,17 @@ function drawCanvas(
     g.restore();
   } else {
     g.font = '300px serif';
-    g.fillStyle = '#3a2a1a';
+    g.fillStyle = '#191f28';
     g.textBaseline = 'middle';
     g.fillText(menu.e, W / 2, y + S / 2 + 10);
     g.textBaseline = 'alphabetic';
   }
 
-  g.fillStyle = '#3a2a1a';
+  g.fillStyle = '#191f28';
   g.font = '800 110px ' + F;
   g.fillText(menu.n, W / 2, y + S + 170);
 
-  g.fillStyle = '#8a6a4a';
+  g.fillStyle = '#4e5968';
   g.font = '500 44px ' + F;
   g.fillText(`${menu.c} · ${menu.t.join(' · ')}`, W / 2, y + S + 240);
 

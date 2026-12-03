@@ -43,7 +43,7 @@ export function IntroScreen({ onStart }: Props) {
       {/* Top Orange Curved Hero */}
       <View style={styles.heroOuter}>
         <LinearGradient
-          colors={[COLORS.primary, '#ff9844']}
+          colors={[COLORS.primary, '#4593fc']}
           start={{ x: 0.5, y: 0 }}
           end={{ x: 0.5, y: 1 }}
           style={[styles.heroBg, { paddingTop: Math.max(insets.top, 18) + 18 }]}

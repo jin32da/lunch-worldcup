@@ -31,13 +31,13 @@ html = html.replace(/<html\s+lang="[^"]*"/i, '<html lang="ko"');
 // 2) Prevent white flash before JS bundle renders
 html = html.replace(
   'body {\n        overflow: hidden;\n      }',
-  'body {\n        overflow: hidden;\n        background-color: #fff4e0;\n      }'
+  'body {\n        overflow: hidden;\n        background-color: #f2f4f6;\n      }'
 );
 
 // 3) Inject SEO + Open Graph meta tags for KakaoTalk / Slack / SNS link previews
 const metaTags = [
   '<meta name="description" content="오늘 점심 뭐 먹지? 16강 점심메뉴 월드컵, 3열 슬롯머신, 날씨·취향 맞춤 추천, 팀 점심 투표까지!" />',
-  '<meta name="theme-color" content="#fff4e0" />',
+  '<meta name="theme-color" content="#f2f4f6" />',
   '<meta property="og:type" content="website" />',
   '<meta property="og:title" content="점심메뉴 월드컵" />',
   '<meta property="og:description" content="오늘 점심 뭐 먹지? 2개 중 하나만 골라 3분 안에 결정해요!" />',
