@@ -9,6 +9,9 @@ dist/
 web-build/
 expo-env.d.ts
 
+# Apps in Toss bundle
+*.ait
+
 # Native
 .kotlin/
 *.orig.*

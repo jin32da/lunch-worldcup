@@ -1,9 +1,8 @@
-import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GhostButton, PrimaryButton } from '../components/Buttons';
 import { COLORS } from '../theme';
 import { TasteData } from '../types';
-import { confirmAction } from '../utils/platform';
 
 interface Props {
   taste: TasteData;
@@ -12,6 +11,7 @@ interface Props {
 }
 
 export function TasteScreen({ taste, onBack, onReset }: Props) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const entries = (o: Record<string, number>) => Object.entries(o).filter(([, v]) => v !== 0);
   const likes = entries(taste.m)
     .filter(([, v]) => v > 0)
@@ -67,12 +67,30 @@ export function TasteScreen({ taste, onBack, onReset }: Props) {
       )}
 
       <PrimaryButton label="돌아가기" onPress={onBack} />
-      <GhostButton
-        label="취향 기록 지우기"
-        onPress={() =>
-          confirmAction('취향 기록 지우기', '평가와 취향 기록을 모두 지울까요?', onReset)
-        }
-      />
+      {confirmOpen ? (
+        <View style={styles.confirmBox}>
+          <Text style={styles.confirmText}>평가와 취향 기록을 모두 지울까요?</Text>
+          <View style={styles.confirmRow}>
+            <Pressable
+              onPress={() => setConfirmOpen(false)}
+              style={({ pressed }) => [styles.confirmBtn, styles.confirmCancel, pressed && styles.pressed]}
+            >
+              <Text style={styles.confirmCancelText}>취소</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setConfirmOpen(false);
+                onReset();
+              }}
+              style={({ pressed }) => [styles.confirmBtn, styles.confirmDelete, pressed && styles.pressed]}
+            >
+              <Text style={styles.confirmDeleteText}>지우기</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : (
+        <GhostButton label="취향 기록 지우기" onPress={() => setConfirmOpen(true)} />
+      )}
     </ScrollView>
   );
 }
@@ -102,6 +120,49 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginVertical: 28,
     lineHeight: 22,
+  },
+  confirmBox: {
+    marginTop: 10,
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: COLORS.danger,
+    backgroundColor: COLORS.surface,
+  },
+  confirmText: {
+    fontSize: 14,
+    color: COLORS.text,
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+  confirmRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  confirmBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  confirmCancel: {
+    backgroundColor: COLORS.bg,
+  },
+  confirmCancelText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.subText,
+  },
+  confirmDelete: {
+    backgroundColor: COLORS.danger,
+  },
+  confirmDeleteText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#ffffff',
+  },
+  pressed: {
+    opacity: 0.75,
   },
   section: {
     marginBottom: 8,

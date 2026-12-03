@@ -315,7 +315,7 @@ export function SlotMachineScreen({
               : spinning
               ? 'SPINNING…'
               : isMiss
-              ? '😅 아깝다! 다시 도전'
+              ? '😅 아깝네요, 한 번 더!'
               : '3 MATCH JACKPOT'}
           </Text>
           <View style={styles.dots}>
@@ -398,7 +398,7 @@ export function SlotMachineScreen({
       {/* 결과 안내 영역 */}
       {isMiss && stoppedMenus && (
         <View style={styles.missBox}>
-          <Text style={styles.missTitle}>아쉽게 불일치! 가운데 줄 3개가 같아야 선택돼요</Text>
+          <Text style={styles.missTitle}>아쉽게 불일치했어요. 가운데 줄 3개가 같아야 선택돼요</Text>
           <Text style={styles.missDetail}>
             {stoppedMenus[0].n} · {stoppedMenus[1].n} · {stoppedMenus[2].n}
           </Text>

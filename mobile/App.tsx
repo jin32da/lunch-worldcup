@@ -91,6 +91,9 @@ function MainApp() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // 위치 권한은 사용자가 직접 요청할 때만 물어봐요.
+  const [locating, setLocating] = useState(false);
+
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -122,30 +125,98 @@ function MainApp() {
     };
   }, []);
 
+  // 뒤로가기 공통 처리 (웹 히스토리 · 안드로이드 하드웨어 백)
+  const canShowScreen = useCallback(
+    (target: ScreenName): boolean => {
+      switch (target) {
+        case 'shareCard':
+          return Boolean(shareParams);
+        case 'win':
+          return Boolean(winner);
+        case 'teamFinish':
+          return Boolean(winner) && Boolean(teamSession);
+        case 'teamInvite':
+        case 'teamJoin':
+          return Boolean(teamSession);
+        case 'duel':
+          return Boolean(pool[matchIdx] && pool[matchIdx + 1]);
+        case 'slot':
+          return slotPool.length > 0;
+        default:
+          return true;
+      }
+    },
+    [shareParams, winner, teamSession, pool, matchIdx, slotPool.length]
+  );
+
+  /** 앱 안에서 한 단계 뒤로 (웹 히스토리를 쓸 수 없을 때의 처리) */
+  const stepBackInApp = useCallback((): boolean => {
+    if (screen === 'intro' || screen === 'home') return false;
+    if (screen === 'shareCard' && shareParams) {
+      setScreen(shareParams.returnTo);
+      return true;
+    }
+    if (
+      screen === 'teamInvite' ||
+      screen === 'teamJoin' ||
+      screen === 'teamTally' ||
+      (screen === 'duel' && teamSession)
+    ) {
+      setScreen('teamHome');
+      return true;
+    }
+    setTeamSession(null);
+    setScreen('home');
+    return true;
+  }, [screen, shareParams, teamSession]);
+
+  // 웹: 화면 전환을 브라우저 히스토리에 쌓아 뒀다가,
+  // 뒤로가기(앱인토스 네비게이션 바 · iOS 스와이프 · 안드로이드 백)로 이전 화면에 돌아가요.
+  const navDepthRef = useRef(0);
+  const historyReadyRef = useRef(false);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    try {
+      const cur = window.history.state as { lw?: ScreenName; d?: number } | null;
+      if (cur && cur.lw === screen) {
+        navDepthRef.current = cur.d ?? 0;
+        return;
+      }
+      if (!historyReadyRef.current || !cur || cur.lw === 'intro') {
+        historyReadyRef.current = true;
+        navDepthRef.current = 0;
+        window.history.replaceState({ lw: screen, d: 0 }, '');
+        return;
+      }
+      const d = navDepthRef.current + 1;
+      navDepthRef.current = d;
+      window.history.pushState({ lw: screen, d }, '');
+    } catch {
+      // 히스토리를 쓸 수 없는 환경에서는 화면 전환만 유지해요.
+    }
+  }, [screen]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onPopState = (event: PopStateEvent) => {
+      const next = (event.state as { lw?: ScreenName; d?: number } | null) ?? null;
+      // 첫 화면보다 더 뒤로 간 경우(=미니앱 종료)는 그대로 둬요.
+      if (!next || !next.lw) return;
+      navDepthRef.current = next.d ?? 0;
+      const target = next.lw;
+      setScreen(canShowScreen(target) ? target : 'home');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [canShowScreen]);
+
   // Android hardware back button handling
   useEffect(() => {
     if (Platform.OS === 'web') return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (screen === 'intro' || screen === 'home') return false;
-      if (screen === 'shareCard' && shareParams) {
-        setScreen(shareParams.returnTo);
-        return true;
-      }
-      if (
-        screen === 'teamInvite' ||
-        screen === 'teamJoin' ||
-        screen === 'teamTally' ||
-        (screen === 'duel' && teamSession)
-      ) {
-        setScreen('teamHome');
-        return true;
-      }
-      setTeamSession(null);
-      setScreen('home');
-      return true;
-    });
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => stepBackInApp());
     return () => sub.remove();
-  }, [screen, shareParams, teamSession]);
+  }, [stepBackInApp]);
 
   const pending = useMemo(() => getPendingRating(log), [log]);
   const ratedCount = useMemo(
@@ -155,8 +226,29 @@ function MainApp() {
 
   const goHome = useCallback(() => {
     setTeamSession(null);
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && navDepthRef.current > 0) {
+      try {
+        // 첫 화면(홈)까지 히스토리를 되감아요. 뒤로가기 한 번이면 앱을 나갈 수 있게요.
+        window.history.go(-navDepthRef.current);
+        return;
+      } catch {
+        // 실패하면 일반 화면 전환
+      }
+    }
     setScreen('home');
   }, []);
+
+  const goBack = useCallback(() => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      try {
+        window.history.back();
+        return;
+      } catch {
+        // 히스토리를 쓸 수 없으면 인앱 처리
+      }
+    }
+    stepBackInApp();
+  }, [stepBackInApp]);
 
   const handleToggleMood = (mood: Mood) => {
     setPicked((prev) => {
@@ -334,6 +426,23 @@ function MainApp() {
     [showToast]
   );
 
+  // 위치 권한은 이 버튼을 눌렀을 때만 요청해요. (첫 진입 시 권한 팝업이 자동으로 뜨지 않게)
+  const handleUseMyLocation = useCallback(async () => {
+    if (locating) return;
+    setLocating(true);
+    try {
+      const next = await fetchWeather(true);
+      setWeather(next);
+      showToast(
+        next.place === '현재 위치'
+          ? '지금 있는 곳 날씨로 맞췄어요 📍'
+          : '위치를 확인하지 못해 서울 기준으로 보여 드려요'
+      );
+    } finally {
+      setLocating(false);
+    }
+  }, [locating, showToast]);
+
   const openTally = (prefill = '') => {
     const startText = prefill || (teamMine ? teamMine.toUpperCase() : '');
     setTallyPrefill(startText);
@@ -384,6 +493,8 @@ function MainApp() {
             onOpenTeam={() => setScreen('teamHome')}
             onOpenSettings={() => setScreen('settings')}
             onOpenTaste={() => setScreen('taste')}
+            onUseMyLocation={handleUseMyLocation}
+            locating={locating}
           />
         )}
 
@@ -396,7 +507,7 @@ function MainApp() {
             isTeam={Boolean(teamSession)}
             excl={excl}
             onPick={handlePickDuel}
-            onExit={() => (teamSession ? setScreen('teamHome') : goHome())}
+            onExit={goBack}
           />
         )}
 
@@ -407,7 +518,7 @@ function MainApp() {
             onConfirmWinner={finishSolo}
             onFindNearby={handleFindNearby}
             onRefreshCandidates={refreshSlot}
-            onBack={goHome}
+            onBack={goBack}
           />
         )}
 
@@ -440,13 +551,13 @@ function MainApp() {
         )}
 
         {screen === 'taste' && (
-          <TasteScreen taste={taste} onBack={goHome} onReset={handleResetTaste} />
+          <TasteScreen taste={taste} onBack={goBack} onReset={handleResetTaste} />
         )}
 
         {screen === 'shareCard' && shareParams && (
           <ShareCardScreen
             params={shareParams}
-            onBack={() => setScreen(shareParams.returnTo)}
+            onBack={goBack}
             onToast={showToast}
           />
         )}
@@ -464,7 +575,7 @@ function MainApp() {
           <TeamInviteScreen
             session={teamSession}
             onStartPlay={startTeamPlay}
-            onBack={() => setScreen('teamHome')}
+            onBack={goBack}
             onToast={showToast}
           />
         )}
@@ -474,7 +585,7 @@ function MainApp() {
             session={teamSession}
             excl={excl}
             onStartPlay={startTeamPlay}
-            onBack={() => setScreen('teamHome')}
+            onBack={goBack}
           />
         )}
 
@@ -504,7 +615,7 @@ function MainApp() {
               setScreen('shareCard');
             }}
             onFindNearby={handleFindNearby}
-            onBack={() => setScreen('teamHome')}
+            onBack={goBack}
           />
         )}
         </SafeAreaView>

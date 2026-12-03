@@ -1,15 +1,16 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import * as MediaLibrary from 'expo-media-library';
 import * as Sharing from 'expo-sharing';
-import React, { ComponentRef, useRef } from 'react';
+import React, { ComponentRef, useRef, useState } from 'react';
 import { Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { GhostButton, PrimaryButton } from '../components/Buttons';
 import { MenuArt } from '../components/MenuArt';
 import { COLORS } from '../theme';
 import { ShareCardParams } from '../types';
+import { isTossWebView } from '../utils/bridge';
 import { copyToClipboard } from '../utils/platform';
-import { renderWebCardBlob } from '../utils/webShareCard';
+import { renderWebCardBlob, renderWebCardDataUrl } from '../utils/webShareCard';
 
 interface Props {
   params: ShareCardParams;
@@ -20,6 +21,8 @@ interface Props {
 export function ShareCardScreen({ params, onBack, onToast }: Props) {
   const { menu, title, reasons } = params;
   const cardRef = useRef<ComponentRef<typeof View>>(null);
+  const [previewUri, setPreviewUri] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const now = new Date();
   const dateStr = `${now.getFullYear()}.${now.getMonth() + 1}.${now.getDate()}`;
@@ -50,20 +53,21 @@ export function ShareCardScreen({ params, onBack, onToast }: Props) {
             await navigator.share({ files: [file], text: shareText });
             return;
           } catch {
-            return;
+            // 사용자가 공유를 취소했거나 지원되지 않아요 → 아래 폴백
           }
         }
-        if (navigator.share) {
-          try {
-            await navigator.share({ text: shareText });
-            return;
-          } catch {
-            return;
-          }
+      }
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        try {
+          await navigator.share({ text: shareText });
+          return;
+        } catch {
+          // 아래 복사 폴백으로 이어져요.
         }
       }
       const copied = await copyToClipboard(shareText);
       if (copied) onToast('공유 문구를 복사했어요 📋');
+      else onToast('공유 문구를 복사하지 못했어요');
       return;
     }
 
@@ -85,21 +89,41 @@ export function ShareCardScreen({ params, onBack, onToast }: Props) {
   };
 
   const handleSave = async () => {
+    if (busy) return;
+
     if (Platform.OS === 'web') {
-      const blob = await renderWebCardBlob(menu, title, reasons);
-      if (!blob || typeof document === 'undefined') {
-        onToast('카드를 만들지 못했어요');
-        return;
+      setBusy(true);
+      try {
+        const blob = await renderWebCardBlob(menu, title, reasons);
+        if (!blob || typeof document === 'undefined') {
+          onToast('카드를 만들지 못했어요');
+          return;
+        }
+
+        // 토스 앱(인앱 WebView)에서는 파일 다운로드가 막히는 경우가 많아요.
+        // 저장됐다고 잘못 안내하지 않고, 이미지를 띄워 길게 눌러 저장하도록 안내해요.
+        if (isTossWebView()) {
+          const dataUrl = await renderWebCardDataUrl(menu, title, reasons);
+          if (!dataUrl) {
+            onToast('카드를 만들지 못했어요');
+            return;
+          }
+          setPreviewUri(dataUrl);
+          return;
+        }
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        onToast('이미지를 저장했어요 💾');
+      } finally {
+        setBusy(false);
       }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      onToast('저장했어요 💾');
       return;
     }
 
@@ -122,44 +146,76 @@ export function ShareCardScreen({ params, onBack, onToast }: Props) {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-      <Text style={styles.h1}>공유 카드</Text>
-      <Text style={styles.sub}>이미지로 저장하거나 단톡방에 공유해요.</Text>
+    <View style={styles.root}>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <Text style={styles.h1}>공유 카드</Text>
+        <Text style={styles.sub}>이미지로 저장하거나 단톡방에 공유해요.</Text>
 
-      <View ref={cardRef} collapsable={false} style={styles.cardShadow}>
-        <LinearGradient colors={[COLORS.bg, COLORS.bgGradEnd]} style={styles.card}>
-          <Text style={styles.brand}>🍽️ 점심메뉴 월드컵</Text>
-          <Text style={styles.cardTitle}>{title}</Text>
+        <View ref={cardRef} collapsable={false} style={styles.cardShadow}>
+          <LinearGradient colors={[COLORS.bg, COLORS.bgGradEnd]} style={styles.card}>
+            <Text style={styles.brand}>🍽️ 점심메뉴 월드컵</Text>
+            <Text style={styles.cardTitle}>{title}</Text>
 
-          <View style={styles.artBox}>
-            <MenuArt menu={menu} size={156} big />
+            <View style={styles.artBox}>
+              <MenuArt menu={menu} size={156} big />
+            </View>
+
+            <Text style={styles.menuName}>{menu.n}</Text>
+            <Text style={styles.menuMeta}>
+              {menu.c} · {menu.t.join(' · ')}
+            </Text>
+
+            <View style={styles.reasonList}>
+              {reasons.slice(0, 2).map((r) => (
+                <View key={r} style={styles.reasonPill}>
+                  <Text style={styles.reasonText}>{r}</Text>
+                </View>
+              ))}
+            </View>
+
+            <Text style={styles.date}>{dateStr}</Text>
+          </LinearGradient>
+        </View>
+
+        <PrimaryButton label="📤 공유하기" onPress={handleShare} />
+        <GhostButton label="💾 이미지로 저장" onPress={handleSave} />
+        <GhostButton label="돌아가기" onPress={onBack} />
+      </ScrollView>
+
+      {previewUri ? (
+        <View style={styles.previewBackdrop}>
+          <View style={styles.previewCard}>
+            <Text style={styles.previewTitle}>이미지를 길게 눌러 저장해 주세요</Text>
+            <Text style={styles.previewSub}>
+              열린 이미지를 손가락으로 길게 누르면 사진 앱에 저장할 수 있어요.
+            </Text>
+            {Platform.OS === 'web'
+              ? React.createElement('img', {
+                  src: previewUri,
+                  alt: `${menu.n} 공유 카드`,
+                  style: {
+                    width: '100%',
+                    maxHeight: '58vh',
+                    objectFit: 'contain',
+                    borderRadius: 16,
+                    display: 'block',
+                    WebkitTouchCallout: 'default',
+                    WebkitUserSelect: 'auto',
+                  } as React.CSSProperties,
+                })
+              : null}
+            <PrimaryButton label="닫기" onPress={() => setPreviewUri(null)} />
           </View>
-
-          <Text style={styles.menuName}>{menu.n}</Text>
-          <Text style={styles.menuMeta}>
-            {menu.c} · {menu.t.join(' · ')}
-          </Text>
-
-          <View style={styles.reasonList}>
-            {reasons.slice(0, 2).map((r) => (
-              <View key={r} style={styles.reasonPill}>
-                <Text style={styles.reasonText}>{r}</Text>
-              </View>
-            ))}
-          </View>
-
-          <Text style={styles.date}>{dateStr}</Text>
-        </LinearGradient>
-      </View>
-
-      <PrimaryButton label="📤 공유하기" onPress={handleShare} />
-      <GhostButton label="💾 이미지로 저장" onPress={handleSave} />
-      <GhostButton label="돌아가기" onPress={onBack} />
-    </ScrollView>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
   scroll: {
     flexGrow: 1,
     paddingBottom: 24,
@@ -243,5 +299,34 @@ const styles = StyleSheet.create({
     color: COLORS.mutedText,
     fontSize: 12,
     fontWeight: '500',
+  },
+  previewBackdrop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(25, 31, 40, 0.72)',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  previewCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    padding: 16,
+  },
+  previewTitle: {
+    color: COLORS.text,
+    fontSize: 17,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  previewSub: {
+    color: COLORS.subText,
+    fontSize: 13,
+    textAlign: 'center',
+    marginTop: 6,
+    marginBottom: 12,
+    lineHeight: 18,
   },
 });

@@ -24,6 +24,8 @@ interface Props {
   onOpenTeam: () => void;
   onOpenSettings: () => void;
   onOpenTaste: () => void;
+  onUseMyLocation: () => void;
+  locating: boolean;
 }
 
 export function HomeScreen({
@@ -42,6 +44,8 @@ export function HomeScreen({
   onOpenTeam,
   onOpenSettings,
   onOpenTaste,
+  onUseMyLocation,
+  locating,
 }: Props) {
   const recent = hist.slice(-3).reverse();
   const tnote = [
@@ -107,6 +111,18 @@ export function HomeScreen({
           {where}
         </Text>
         <Text style={styles.ctxSub}>{tnote || '오늘 날씨에 맞춰 후보를 구성해요.'}</Text>
+        {wMode === 'auto' && weather.place === '서울 기준' ? (
+          <Pressable
+            onPress={onUseMyLocation}
+            disabled={locating}
+            hitSlop={6}
+            style={({ pressed }) => [styles.locBtn, pressed && styles.pressed]}
+          >
+            <Text style={styles.locBtnText}>
+              {locating ? '📍 현재 위치를 확인하고 있어요…' : '📍 현재 위치로 날씨 보기'}
+            </Text>
+          </Pressable>
+        ) : null}
         <View style={styles.chipsSmall}>
           {WEATHER_OPTS.map(([k, name]) => (
             <Chip key={k} label={name} small active={wMode === k} onPress={() => onChangeWMode(k)} />
@@ -256,6 +272,19 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 4,
     marginBottom: 10,
+  },
+  locBtn: {
+    alignSelf: 'flex-start',
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    backgroundColor: COLORS.bg,
+    marginBottom: 10,
+  },
+  locBtnText: {
+    color: COLORS.primary,
+    fontSize: 13,
+    fontWeight: '700',
   },
   histWrap: {
     marginTop: 'auto',

@@ -34,9 +34,20 @@ export function classifyWeather(
   return { kind: 'mild', what: '' };
 }
 
-async function resolveLocation(): Promise<LocationCache> {
+/** 위치 정보를 쓸 수 없을 때 쓰는 기본 좌표(서울)예요. */
+export const DEFAULT_LOCATION: LocationCache = {
+  lat: 37.5665,
+  lon: 126.978,
+  place: '서울 기준',
+  t: 0,
+};
+
+async function resolveLocation(requestLocation: boolean): Promise<LocationCache> {
   const cached = await loadLocCache();
   if (cached) return cached;
+
+  // 앱을 열자마자 위치 권한 팝업이 뜨지 않도록, 사용자가 직접 요청했을 때만 물어봐요.
+  if (!requestLocation) return DEFAULT_LOCATION;
 
   let loc: LocationCache | null = null;
   try {
@@ -81,12 +92,19 @@ async function resolveLocation(): Promise<LocationCache> {
     return loc;
   }
 
-  return { lat: 37.5665, lon: 126.978, place: '서울 기준', t: Date.now() };
+  return DEFAULT_LOCATION;
 }
 
-export async function fetchWeather(): Promise<WeatherState> {
+/**
+ * 오늘 날씨를 가져와요.
+ *
+ * @param requestLocation true면 위치 권한을 요청해서 현재 위치 기준으로 조회해요.
+ *   첫 진입에서는 false로 호출해 권한 팝업이 자동으로 뜨지 않게 하고, 저장된 위치가 없으면
+ *   서울 기준으로 보여 줘요.
+ */
+export async function fetchWeather(requestLocation = false): Promise<WeatherState> {
   try {
-    const loc = await resolveLocation();
+    const loc = await resolveLocation(requestLocation);
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,precipitation,weather_code&timezone=auto`;
     const res = await fetch(url);
     const json = await res.json();

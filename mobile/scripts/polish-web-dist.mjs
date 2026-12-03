@@ -28,6 +28,19 @@ let html = fs.readFileSync(htmlPath, 'utf8');
 // 1) Set Korean document language
 html = html.replace(/<html\s+lang="[^"]*"/i, '<html lang="ko"');
 
+// 1-1) 앱인토스 심사 가이드: 지도처럼 확대·축소가 꼭 필요한 화면이 아니면 핀치 줌을 막아요.
+//      (앱인토스 WebView는 기본으로 줌이 열려 있어 viewport meta로 막아야 해요)
+const viewportMeta =
+  '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />';
+const viewportPattern = /<meta\s+name=["']viewport["'][^>]*>/i;
+if (viewportPattern.test(html)) {
+  html = html.replace(viewportPattern, viewportMeta);
+} else if (/<head[^>]*>/i.test(html)) {
+  html = html.replace(/<head[^>]*>/i, (m) => `${m}\n    ${viewportMeta}`);
+} else {
+  console.warn('WARN: <head> not found; viewport meta not injected.');
+}
+
 // 2) Prevent white flash before JS bundle renders
 html = html.replace(
   'body {\n        overflow: hidden;\n      }',

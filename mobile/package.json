@@ -25,10 +25,14 @@
   },
   "scripts": {
     "start": "expo start",
+    "dev": "expo start --web",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "build": "npm run build:web",
     "build:web": "expo export --platform web && node scripts/polish-web-dist.mjs",
+    "build:ait": "npm run build:web && ait build",
+    "deploy:ait": "ait deploy",
     "typecheck": "tsc --noEmit"
   },
   "private": true

@@ -147,3 +147,27 @@ export async function renderWebCardBlob(
   }
   return blob;
 }
+
+/**
+ * 카드 이미지를 data URL로 만들어요.
+ * 파일 다운로드가 막히는 인앱 WebView(앱인토스 등)에서 이미지를 화면에 띄워
+ * 길게 눌러 저장할 수 있게 할 때 사용해요.
+ */
+export async function renderWebCardDataUrl(
+  menu: MenuItem,
+  title: string,
+  reasons: string[]
+): Promise<string | null> {
+  const blob = await renderWebCardBlob(menu, title, reasons);
+  if (!blob || typeof FileReader === 'undefined') return null;
+  return new Promise((resolve) => {
+    try {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    } catch {
+      resolve(null);
+    }
+  });
+}
