@@ -123,11 +123,11 @@ const styles = StyleSheet.create({
   },
   glowCircle: {
     position: 'absolute',
-    width: 340,
-    height: 340,
-    borderRadius: 170,
-    backgroundColor: 'rgba(255, 244, 224, 0.22)',
-    top: 72,
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    top: 58,
   },
   topBadge: {
     backgroundColor: 'rgba(255, 255, 255, 0.24)',
