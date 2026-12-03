@@ -48,5 +48,89 @@ if (!html.includes('og:title')) {
   html = html.replace('</title>', `</title>\n    ${metaTags}`);
 }
 
+// 4) Inject a branded loading screen inside #root.
+// React clears #root as soon as it mounts, so this only shows while the JS bundle loads.
+const bootCss = `<style id="lunch-boot-style">
+      .lw-boot {
+        width: 100%;
+        height: 100%;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0;
+        background-color: #f2f4f6;
+        font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .lw-boot-logo {
+        width: 76px;
+        height: 76px;
+        border-radius: 20px;
+        object-fit: cover;
+        box-shadow: 0 6px 18px rgba(25, 31, 40, 0.08);
+      }
+      .lw-boot-title {
+        margin-top: 18px;
+        color: #191f28;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.3px;
+        line-height: 1.4;
+      }
+      .lw-boot-sub {
+        margin-top: 6px;
+        color: #4e5968;
+        font-size: 14px;
+        font-weight: 500;
+        letter-spacing: -0.2px;
+      }
+      .lw-boot-spinner {
+        margin-top: 28px;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 3px solid rgba(49, 130, 246, 0.18);
+        border-top-color: #3182f6;
+        animation: lw-boot-spin 0.7s linear infinite;
+      }
+      @keyframes lw-boot-spin {
+        to { transform: rotate(360deg); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .lw-boot-spinner { animation-duration: 1.6s; }
+      }
+    </style>`;
+
+const bootHtml = `<div class="lw-boot" role="status" aria-live="polite" aria-label="오늘의 점심을 준비하고 있어요">
+      <img class="lw-boot-logo" src="/og-image.png" width="76" height="76" alt="" />
+      <div class="lw-boot-title">점심메뉴 월드컵</div>
+      <div class="lw-boot-sub">오늘의 점심을 준비하고 있어요</div>
+      <div class="lw-boot-spinner" aria-hidden="true"></div>
+    </div>`;
+
+if (html.includes('lw-boot')) {
+  console.log('Boot loading screen already present, skipping injection.');
+} else {
+  // Match the empty root element Expo emits, tolerant of attribute order, extra
+  // attributes, whitespace and self-closing variants across `expo export` versions.
+  const rootPattern = /<div\b([^>]*\bid=["']root["'][^>]*)>\s*<\/div>/i;
+  if (rootPattern.test(html)) {
+    html = html.replace(rootPattern, (_m, attrs) => `<div${attrs}>${bootHtml}</div>`);
+  } else if (/<div\b[^>]*\bid=["']root["'][^>]*>/i.test(html)) {
+    // Root already has children (or an unexpected shape): still inject our screen
+    // as its first child so a partially rendered tree is never left blank.
+    html = html.replace(/(<div\b[^>]*\bid=["']root["'][^>]*>)/i, `$1${bootHtml}`);
+    console.warn('WARN: #root was not empty; boot screen injected as first child.');
+  } else {
+    console.warn('WARN: #root element not found in dist/index.html; boot screen not injected.');
+  }
+
+  if (!html.includes('lunch-boot-style')) {
+    html = html.replace('</head>', `  ${bootCss}\n  </head>`);
+  }
+}
+
 fs.writeFileSync(htmlPath, html, 'utf8');
-console.log('Polished dist/index.html (lang=ko, bg=#fff4e0, SEO/OG tags, og-image.png)');
+console.log('Polished dist/index.html (lang=ko, bg=#f2f4f6, SEO/OG tags, og-image.png, boot loader)');

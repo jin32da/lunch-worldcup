@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Image, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Toast } from './src/components/Toast';
 import { MAX_EXCL } from './src/data/menu';
@@ -343,8 +343,15 @@ function MainApp() {
 
   if (!ready) {
     return (
-      <View style={styles.loading}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+      <View style={styles.boot}>
+        <Image
+          source={require('./assets/logo.png')}
+          style={styles.bootLogo}
+          resizeMode="cover"
+        />
+        <Text style={styles.bootTitle}>점심메뉴 월드컵</Text>
+        <Text style={styles.bootSub}>오늘의 점심을 준비하고 있어요</Text>
+        <ActivityIndicator size="small" color={COLORS.primary} style={styles.bootSpinner} />
       </View>
     );
   }
@@ -534,10 +541,30 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 12,
   },
-  loading: {
+  boot: {
     flex: 1,
     backgroundColor: COLORS.bg,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  bootLogo: {
+    width: 76,
+    height: 76,
+    borderRadius: 20,
+  },
+  bootTitle: {
+    marginTop: 18,
+    color: COLORS.text,
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  bootSub: {
+    marginTop: 6,
+    color: COLORS.subText,
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  bootSpinner: {
+    marginTop: 28,
   },
 });
