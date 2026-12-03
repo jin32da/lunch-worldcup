@@ -481,8 +481,8 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
   },
   stepChipDone: {
-    backgroundColor: '#f7e6c8',
-    borderColor: '#e6c896',
+    backgroundColor: '#e8f3ff',
+    borderColor: '#c9e2ff',
   },
   stepChipActive: {
     backgroundColor: COLORS.primary,
@@ -498,7 +498,7 @@ const styles = StyleSheet.create({
     color: COLORS.subText,
   },
   stepChipTextDone: {
-    color: '#a3835c',
+    color: COLORS.primary,
   },
   stepChipTextActive: {
     color: '#ffffff',
@@ -511,7 +511,7 @@ const styles = StyleSheet.create({
   stepConnector: {
     flex: 1,
     height: 2,
-    backgroundColor: '#ebd0a4',
+    backgroundColor: COLORS.border,
     marginHorizontal: 4,
   },
   stepConnectorDone: {
@@ -520,7 +520,7 @@ const styles = StyleSheet.create({
   progressTrack: {
     height: 6,
     borderRadius: 999,
-    backgroundColor: '#f2dab1',
+    backgroundColor: '#e5e8eb',
     overflow: 'hidden',
     marginBottom: 14,
   },
@@ -580,8 +580,8 @@ const styles = StyleSheet.create({
     elevation: 12,
   },
   cardLoser: {
-    backgroundColor: '#f2f2f2',
-    borderColor: '#cccccc',
+    backgroundColor: COLORS.bg,
+    borderColor: COLORS.exclBorder,
   },
   pickBadge: {
     position: 'absolute',
@@ -736,7 +736,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   bannerSubFinal: {
-    color: '#f5e6cc',
+    color: '#d1d6db',
   },
   bannerSkip: {
     fontSize: 12,
@@ -744,6 +744,6 @@ const styles = StyleSheet.create({
     marginTop: 18,
   },
   bannerSkipFinal: {
-    color: '#b8a07a',
+    color: '#8b95a1',
   },
 });

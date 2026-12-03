@@ -145,8 +145,11 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   heroWrap: {
-    width: '100%',
-    aspectRatio: 990 / 656,
+    width: 88,
+    height: 88,
+    borderRadius: 22,
+    overflow: 'hidden',
+    alignSelf: 'center',
     marginBottom: 6,
   },
   heroLogo: {

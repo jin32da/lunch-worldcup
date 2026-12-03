@@ -143,8 +143,13 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
   },
   logoWrap: {
-    width: '100%',
-    aspectRatio: 990 / 656,
+    width: 156,
+    height: 156,
+    borderRadius: 36,
+    overflow: 'hidden',
+    alignSelf: 'center',
+    borderWidth: 3,
+    borderColor: 'rgba(255,255,255,0.28)',
   },
   logo: {
     width: '100%',

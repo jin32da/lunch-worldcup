@@ -108,13 +108,13 @@ function drawCanvas(
     g.fillStyle = '#fff';
     roundRect(g, (W - w) / 2, yy - 50, w, 76, 38);
     g.fill();
-    g.fillStyle = '#8a6a4a';
+    g.fillStyle = '#4e5968';
     g.fillText(r, W / 2, yy);
     yy += 96;
   });
 
   const d = new Date();
-  g.fillStyle = '#b08a60';
+  g.fillStyle = '#8b95a1';
   g.font = '500 34px ' + F;
   g.fillText(`${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`, W / 2, H - 60);
 }
