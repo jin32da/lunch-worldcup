@@ -43,7 +43,7 @@ export function WinScreen({ winner, reasons, onShareCard, onFindNearby, onAgain,
         style={styles.fullBtn}
       />
       <GhostButton label="다시 하기" onPress={onAgain} style={styles.fullBtn} />
-      <GhostButton label="처음으로" onPress={onHome} style={styles.fullBtn} />
+      <GhostButton label="홈으로" onPress={onHome} style={styles.fullBtn} />
     </ScrollView>
   );
 }

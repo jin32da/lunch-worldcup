@@ -6,6 +6,7 @@ import { Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-nativ
 import { captureRef } from 'react-native-view-shot';
 import { GhostButton, PrimaryButton } from '../components/Buttons';
 import { MenuArt } from '../components/MenuArt';
+import { ScreenHeader } from '../components/ScreenHeader';
 import { COLORS } from '../theme';
 import { ShareCardParams } from '../types';
 import { isTossWebView } from '../utils/bridge';
@@ -147,8 +148,8 @@ export function ShareCardScreen({ params, onBack, onToast }: Props) {
 
   return (
     <View style={styles.root}>
+      <ScreenHeader title="공유 카드" onBack={onBack} />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <Text style={styles.h1}>공유 카드</Text>
         <Text style={styles.sub}>이미지로 저장하거나 단톡방에 공유해요.</Text>
 
         <View ref={cardRef} collapsable={false} style={styles.cardShadow}>
@@ -179,7 +180,6 @@ export function ShareCardScreen({ params, onBack, onToast }: Props) {
 
         <PrimaryButton label="📤 공유하기" onPress={handleShare} />
         <GhostButton label="💾 이미지로 저장" onPress={handleSave} />
-        <GhostButton label="돌아가기" onPress={onBack} />
       </ScrollView>
 
       {previewUri ? (
@@ -219,13 +219,6 @@ const styles = StyleSheet.create({
   scroll: {
     flexGrow: 1,
     paddingBottom: 24,
-  },
-  h1: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: COLORS.text,
-    textAlign: 'center',
-    marginTop: 6,
   },
   sub: {
     fontSize: 14,

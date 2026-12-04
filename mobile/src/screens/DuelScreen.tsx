@@ -289,7 +289,7 @@ export function DuelScreen({
       {/* 상단 헤더 */}
       <View style={styles.header}>
         <Pressable onPress={onExit} style={styles.exitBtn} hitSlop={8}>
-          <Text style={styles.exitText}>← 나가기</Text>
+          <Text style={styles.exitText}>← 뒤로</Text>
         </Pressable>
         <Text style={styles.modeLabel}>
           {isTeam ? '👥 팀 월드컵' : isFinalRound ? '🏆 결승전' : '🍽️ 점심메뉴 월드컵'}

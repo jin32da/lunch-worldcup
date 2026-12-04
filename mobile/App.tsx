@@ -174,10 +174,17 @@ function MainApp() {
   // 뒤로가기(앱인토스 네비게이션 바 · iOS 스와이프 · 안드로이드 백)로 이전 화면에 돌아가요.
   const navDepthRef = useRef(0);
   const historyReadyRef = useRef(false);
+  // `다시 하기`처럼 이전 화면을 남기면 안 되는 전환은 새 항목을 쌓지 않고 덮어써요.
+  const navReplaceRef = useRef(false);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     try {
+      if (navReplaceRef.current) {
+        navReplaceRef.current = false;
+        window.history.replaceState({ lw: screen, d: navDepthRef.current }, '');
+        return;
+      }
       const cur = window.history.state as { lw?: ScreenName; d?: number } | null;
       if (cur && cur.lw === screen) {
         navDepthRef.current = cur.d ?? 0;
@@ -305,6 +312,8 @@ function MainApp() {
   };
 
   const startSolo = () => {
+    // 우승 화면에서 `다시 하기`를 눌렀다면 이전 우승·대결 화면을 히스토리에 남기지 않아요.
+    if (Platform.OS === 'web' && screen === 'win') navReplaceRef.current = true;
     const nextPool = buildPool({ excl, hist, taste, picked, weather, wMode });
     setTeamSession(null);
     setPool(nextPool);
@@ -339,6 +348,8 @@ function MainApp() {
     const reasons = buildWinReasons({ winner: w, taste, picked, weather, wMode });
     setWinner(w);
     setWinReasons(reasons);
+    // 결승 대결 화면은 결과 화면으로 대체해요. (대결 → 우승 → 대결 → 우승 누적 방지)
+    if (screen === 'duel') navReplaceRef.current = true;
     setScreen('win');
   };
 
@@ -547,6 +558,7 @@ function MainApp() {
             onToggle={handleToggleExcl}
             onClearAll={handleClearExcl}
             onDone={goHome}
+            onBack={goBack}
           />
         )}
 
@@ -596,6 +608,7 @@ function MainApp() {
             isHost={teamSession.host}
             onOpenTally={(prefill) => openTally(prefill)}
             onHome={goHome}
+            onBack={goBack}
             onToast={showToast}
           />
         )}

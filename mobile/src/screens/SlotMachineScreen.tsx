@@ -283,7 +283,7 @@ export function SlotMachineScreen({
       {/* 상단 헤더 */}
       <View style={styles.header}>
         <Pressable onPress={onBack} style={styles.backBtn} hitSlop={8}>
-          <Text style={styles.backText}>← 처음으로</Text>
+          <Text style={styles.backText}>← 홈으로</Text>
         </Pressable>
         <Text style={styles.headerTitle}>🎰 메뉴 슬롯머신</Text>
         <View style={styles.backBtn} />

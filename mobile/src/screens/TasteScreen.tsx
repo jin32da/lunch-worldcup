@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { GhostButton, PrimaryButton } from '../components/Buttons';
+import { GhostButton } from '../components/Buttons';
+import { ScreenHeader } from '../components/ScreenHeader';
 import { COLORS } from '../theme';
 import { TasteData } from '../types';
 
@@ -35,84 +36,89 @@ export function TasteScreen({ taste, onBack, onReset }: Props) {
   );
 
   return (
-    <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-      <Text style={styles.h1}>내 취향</Text>
-      <Text style={styles.sub}>먹고 난 뒤 평가가 쌓이면 후보 구성에 반영돼요.</Text>
+    <View style={styles.root}>
+      <ScreenHeader title="내 취향" onBack={onBack} />
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <Text style={styles.sub}>먹고 난 뒤 평가가 쌓이면 후보 구성에 반영돼요.</Text>
 
-      {empty ? (
-        <Text style={styles.empty}>
-          아직 평가가 없어요.{'\n'}우승 메뉴를 드신 뒤 처음 화면에서 평가해 주세요.
-        </Text>
-      ) : (
-        <>
-          {likes.length > 0 && (
-            <View style={styles.section}>
-              <Text style={styles.grp}>😋 잘 맞는 메뉴</Text>
-              {likes.map(renderRow)}
-            </View>
-          )}
-          {dislikes.length > 0 && (
-            <View style={styles.section}>
-              <Text style={styles.grp}>😕 덜 나오는 메뉴</Text>
-              {dislikes.map(renderRow)}
-            </View>
-          )}
-          {cats.length > 0 && (
-            <View style={styles.section}>
-              <Text style={styles.grp}>카테고리 취향</Text>
-              {cats.map(renderRow)}
-            </View>
-          )}
-        </>
-      )}
+        {empty ? (
+          <Text style={styles.empty}>
+            아직 평가가 없어요.{'\n'}우승 메뉴를 드신 뒤 처음 화면에서 평가해 주세요.
+          </Text>
+        ) : (
+          <>
+            {likes.length > 0 && (
+              <View style={styles.section}>
+                <Text style={styles.grp}>😋 잘 맞는 메뉴</Text>
+                {likes.map(renderRow)}
+              </View>
+            )}
+            {dislikes.length > 0 && (
+              <View style={styles.section}>
+                <Text style={styles.grp}>😕 덜 나오는 메뉴</Text>
+                {dislikes.map(renderRow)}
+              </View>
+            )}
+            {cats.length > 0 && (
+              <View style={styles.section}>
+                <Text style={styles.grp}>카테고리 취향</Text>
+                {cats.map(renderRow)}
+              </View>
+            )}
+          </>
+        )}
 
-      <PrimaryButton label="돌아가기" onPress={onBack} />
-      {confirmOpen ? (
-        <View style={styles.confirmBox}>
-          <Text style={styles.confirmText}>평가와 취향 기록을 모두 지울까요?</Text>
-          <View style={styles.confirmRow}>
-            <Pressable
-              onPress={() => setConfirmOpen(false)}
-              style={({ pressed }) => [styles.confirmBtn, styles.confirmCancel, pressed && styles.pressed]}
-            >
-              <Text style={styles.confirmCancelText}>취소</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                setConfirmOpen(false);
-                onReset();
-              }}
-              style={({ pressed }) => [styles.confirmBtn, styles.confirmDelete, pressed && styles.pressed]}
-            >
-              <Text style={styles.confirmDeleteText}>지우기</Text>
-            </Pressable>
+        {confirmOpen ? (
+          <View style={styles.confirmBox}>
+            <Text style={styles.confirmText}>평가와 취향 기록을 모두 지울까요?</Text>
+            <View style={styles.confirmRow}>
+              <Pressable
+                onPress={() => setConfirmOpen(false)}
+                style={({ pressed }) => [
+                  styles.confirmBtn,
+                  styles.confirmCancel,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.confirmCancelText}>취소</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  setConfirmOpen(false);
+                  onReset();
+                }}
+                style={({ pressed }) => [
+                  styles.confirmBtn,
+                  styles.confirmDelete,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.confirmDeleteText}>지우기</Text>
+              </Pressable>
+            </View>
           </View>
-        </View>
-      ) : (
-        <GhostButton label="취향 기록 지우기" onPress={() => setConfirmOpen(true)} />
-      )}
-    </ScrollView>
+        ) : (
+          <GhostButton label="취향 기록 지우기" onPress={() => setConfirmOpen(true)} />
+        )}
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
   scroll: {
     flexGrow: 1,
     paddingBottom: 24,
-  },
-  h1: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: COLORS.text,
-    textAlign: 'center',
-    marginTop: 6,
   },
   sub: {
     fontSize: 14,
     color: COLORS.subText,
     textAlign: 'center',
-    marginTop: 6,
-    marginBottom: 16,
+    marginTop: 4,
+    marginBottom: 4,
   },
   empty: {
     fontSize: 15,
