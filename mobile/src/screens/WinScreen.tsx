@@ -17,7 +17,9 @@ interface Props {
 export function WinScreen({ winner, reasons, onShareCard, onFindNearby, onAgain, onHome }: Props) {
   return (
     <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-      <Text style={styles.round}>오늘의 점심 우승!</Text>
+      <Text accessibilityRole="header" style={styles.round}>
+        오늘의 점심 우승!
+      </Text>
       <View style={styles.artWrap}>
         <MenuArt menu={winner} big />
       </View>

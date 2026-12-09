@@ -46,8 +46,9 @@ export function TeamHomeScreen({
           <TextInput
             style={styles.textarea}
             multiline
+            accessibilityLabel="방 코드 입력"
             placeholder="방장이 보낸 코드(또는 메시지)를 붙여 넣으세요"
-            placeholderTextColor={COLORS.mutedText}
+            placeholderTextColor={COLORS.placeholderText}
             value={joinInput}
             onChangeText={setJoinInput}
             textAlignVertical="top"
@@ -257,8 +258,9 @@ export function TeamTallyScreen({
         <TextInput
           style={[styles.textarea, { minHeight: 105 }]}
           multiline
+          accessibilityLabel="팀원 결과 코드 입력"
           placeholder="LR... 코드를 한 줄에 하나씩"
-          placeholderTextColor={COLORS.mutedText}
+          placeholderTextColor={COLORS.placeholderText}
           value={text}
           onChangeText={setText}
           textAlignVertical="top"

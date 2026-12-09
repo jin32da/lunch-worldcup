@@ -28,19 +28,24 @@ export function ScreenHeader({
   return (
     <View style={styles.header}>
       {onBack ? (
-        <Pressable onPress={onBack} style={styles.side} hitSlop={8}>
+        <Pressable accessibilityRole="button" onPress={onBack} style={styles.side} hitSlop={8}>
           <Text style={styles.sideText}>{backLabel}</Text>
         </Pressable>
       ) : (
         <View style={styles.side} />
       )}
 
-      <Text style={styles.title} numberOfLines={1}>
+      <Text accessibilityRole="header" style={styles.title} numberOfLines={1}>
         {title}
       </Text>
 
       {rightLabel && onRight ? (
-        <Pressable onPress={onRight} style={[styles.side, styles.sideRight]} hitSlop={8}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onRight}
+          style={[styles.side, styles.sideRight]}
+          hitSlop={8}
+        >
           <Text style={styles.sideText}>{rightLabel}</Text>
         </Pressable>
       ) : (

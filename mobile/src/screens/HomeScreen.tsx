@@ -67,7 +67,9 @@ export function HomeScreen({
           accessibilityLabel="점심메뉴 월드컵 로고"
         />
       </View>
-      <Text style={styles.h1}>점심메뉴 월드컵</Text>
+      <Text accessibilityRole="header" style={styles.h1}>
+        점심메뉴 월드컵
+      </Text>
       <Text style={styles.sub}>오늘 점심 뭐 먹지? 2개 중 하나만 골라요!</Text>
 
       {pending ? (
@@ -77,18 +79,21 @@ export function HomeScreen({
           </Text>
           <View style={styles.rateBtns}>
             <Pressable
+              accessibilityRole="button"
               style={({ pressed }) => [styles.rBtn, styles.rBtnGood, pressed && styles.pressed]}
               onPress={() => onRate(1)}
             >
               <Text style={[styles.rBtnText, styles.rBtnGoodText]}>😋 만족</Text>
             </Pressable>
             <Pressable
+              accessibilityRole="button"
               style={({ pressed }) => [styles.rBtn, pressed && styles.pressed]}
               onPress={() => onRate(-1)}
             >
               <Text style={styles.rBtnText}>😕 별로</Text>
             </Pressable>
             <Pressable
+              accessibilityRole="button"
               style={({ pressed }) => [styles.rBtn, pressed && styles.pressed]}
               onPress={() => onRate(0)}
             >
@@ -113,6 +118,7 @@ export function HomeScreen({
         <Text style={styles.ctxSub}>{tnote || '오늘 날씨에 맞춰 후보를 구성해요.'}</Text>
         {wMode === 'auto' && weather.place === '서울 기준' ? (
           <Pressable
+            accessibilityRole="button"
             onPress={onUseMyLocation}
             disabled={locating}
             hitSlop={6}

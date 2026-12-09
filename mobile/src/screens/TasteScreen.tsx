@@ -73,6 +73,7 @@ export function TasteScreen({ taste, onBack, onReset }: Props) {
             <Text style={styles.confirmText}>평가와 취향 기록을 모두 지울까요?</Text>
             <View style={styles.confirmRow}>
               <Pressable
+                accessibilityRole="button"
                 onPress={() => setConfirmOpen(false)}
                 style={({ pressed }) => [
                   styles.confirmBtn,
@@ -83,6 +84,7 @@ export function TasteScreen({ taste, onBack, onReset }: Props) {
                 <Text style={styles.confirmCancelText}>취소</Text>
               </Pressable>
               <Pressable
+                accessibilityRole="button"
                 onPress={() => {
                   setConfirmOpen(false);
                   onReset();

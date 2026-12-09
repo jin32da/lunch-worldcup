@@ -13,6 +13,7 @@ interface ButtonProps {
 export function PrimaryButton({ label, icon, onPress, style, compact = false }: ButtonProps) {
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [
         styles.primary,
@@ -30,6 +31,7 @@ export function PrimaryButton({ label, icon, onPress, style, compact = false }: 
 export function GhostButton({ label, onPress, style }: ButtonProps) {
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [styles.ghost, pressed && styles.pressedFade, style]}
     >
@@ -41,6 +43,7 @@ export function GhostButton({ label, onPress, style }: ButtonProps) {
 export function MapButton({ label, onPress, style }: ButtonProps) {
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [styles.mapBtn, pressed && styles.mapBtnPressed, style]}
     >
@@ -52,6 +55,7 @@ export function MapButton({ label, onPress, style }: ButtonProps) {
 export function SlotButton({ label, icon, onPress, style }: ButtonProps) {
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [styles.slotBtn, pressed && styles.slotBtnPressed, style]}
     >
@@ -64,6 +68,7 @@ export function SlotButton({ label, icon, onPress, style }: ButtonProps) {
 export function DashedButton({ label, onPress, style }: ButtonProps) {
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [styles.dashed, pressed && styles.pressedFade, style]}
     >
@@ -91,6 +96,7 @@ export function Chip({
 }: ChipProps) {
   return (
     <Pressable
+      accessibilityRole={onPress ? 'button' : undefined}
       onPress={onPress}
       disabled={!onPress}
       style={({ pressed }) => [
@@ -170,7 +176,7 @@ const styles = StyleSheet.create({
     paddingVertical: 15,
     paddingHorizontal: 18,
     borderRadius: 14,
-    backgroundColor: '#03c75a',
+    backgroundColor: COLORS.naver,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -178,7 +184,7 @@ const styles = StyleSheet.create({
     opacity: 0.88,
   },
   mapBtnText: {
-    color: '#ffffff',
+    color: COLORS.naverText,
     fontSize: 16,
     fontWeight: '700',
   },

@@ -49,7 +49,7 @@ const ROUND_META: Record<number, RoundMeta> = {
     emoji: '🔥',
     title: '8강 진출!',
     subtitle: '절반이 탈락하고 8개만 남았어요',
-    accent: '#3182f6',
+    accent: '#1b64da',
   },
   4: {
     emoji: '⚡',
@@ -240,6 +240,7 @@ export function DuelScreen({
         ]}
       >
         <Pressable
+          accessibilityRole="button"
           disabled={selected !== null || bannerRound !== null}
           style={({ pressed }) => [
             styles.card,
@@ -288,10 +289,10 @@ export function DuelScreen({
     <View style={styles.root}>
       {/* 상단 헤더 */}
       <View style={styles.header}>
-        <Pressable onPress={onExit} style={styles.exitBtn} hitSlop={8}>
+        <Pressable accessibilityRole="button" onPress={onExit} style={styles.exitBtn} hitSlop={8}>
           <Text style={styles.exitText}>← 뒤로</Text>
         </Pressable>
-        <Text style={styles.modeLabel}>
+        <Text accessibilityRole="header" style={styles.modeLabel}>
           {isTeam ? '👥 팀 월드컵' : isFinalRound ? '🏆 결승전' : '🍽️ 점심메뉴 월드컵'}
         </Text>
         <View style={styles.countPill}>
@@ -362,7 +363,12 @@ export function DuelScreen({
       {/* 라운드 전환 임팩트 배너 오버레이 (1초 자동 닫힘 · 탭 시 즉시 스킵) */}
       {activeBanner && (
         <Animated.View style={[styles.bannerBackdrop, { opacity: bannerOpacity }]}>
-          <Pressable style={styles.bannerPressArea} onPress={dismissBanner}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="탭하면 바로 시작"
+            style={styles.bannerPressArea}
+            onPress={dismissBanner}
+          >
             <Animated.View
               style={[
                 styles.bannerCard,
@@ -378,7 +384,7 @@ export function DuelScreen({
                   {
                     backgroundColor: activeBanner.isFinal
                       ? COLORS.vsText
-                      : activeBanner.accent,
+                      : COLORS.primary,
                   },
                 ]}
               >

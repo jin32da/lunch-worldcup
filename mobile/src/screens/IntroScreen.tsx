@@ -50,10 +50,6 @@ export function IntroScreen({ onStart }: Props) {
         >
           <View style={styles.glowCircle} pointerEvents="none" />
 
-          <View style={styles.topBadge}>
-            <Text style={styles.topBadgeText}>TODAY&apos;S LUNCH MATCH</Text>
-          </View>
-
           <Animated.View
             style={[
               styles.logoWrap,
@@ -76,7 +72,9 @@ export function IntroScreen({ onStart }: Props) {
       {/* Bottom Cream Copy & CTA */}
       <View style={[styles.body, { paddingBottom: Math.max(insets.bottom, 20) + 12 }]}>
         <View style={styles.copyBlock}>
-          <Text style={styles.title}>점심메뉴 월드컵</Text>
+          <Text accessibilityRole="header" style={styles.title}>
+            점심메뉴 월드컵
+          </Text>
           <Text style={styles.subLight}>매일 반복되는 점심 고민,</Text>
           <Text style={styles.subBold}>두 개 중 하나만 골라 3분 안에 결정해요!</Text>
 
@@ -128,19 +126,6 @@ const styles = StyleSheet.create({
     borderRadius: 100,
     backgroundColor: 'rgba(255, 255, 255, 0.16)',
     top: 58,
-  },
-  topBadge: {
-    backgroundColor: 'rgba(255, 255, 255, 0.24)',
-    paddingVertical: 6,
-    paddingHorizontal: 16,
-    borderRadius: 999,
-    marginBottom: 16,
-  },
-  topBadgeText: {
-    color: '#ffffff',
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.8,
   },
   logoWrap: {
     width: 156,

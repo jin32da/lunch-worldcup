@@ -282,10 +282,10 @@ export function SlotMachineScreen({
     <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
       {/* 상단 헤더 */}
       <View style={styles.header}>
-        <Pressable onPress={onBack} style={styles.backBtn} hitSlop={8}>
+        <Pressable accessibilityRole="button" onPress={onBack} style={styles.backBtn} hitSlop={8}>
           <Text style={styles.backText}>← 홈으로</Text>
         </Pressable>
-        <Text style={styles.headerTitle}>🎰 메뉴 슬롯머신</Text>
+        <Text accessibilityRole="header" style={styles.headerTitle}>🎰 메뉴 슬롯머신</Text>
         <View style={styles.backBtn} />
       </View>
 
@@ -655,7 +655,7 @@ const styles = StyleSheet.create({
   indicatorText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#8f775c',
+    color: COLORS.slotLabel,
   },
   indicatorTextOn: {
     color: COLORS.vsText,
