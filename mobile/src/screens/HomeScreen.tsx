@@ -3,7 +3,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { Chip, DashedButton, PrimaryButton, SlotButton } from '../components/Buttons';
 import { MOODS, WEATHER_OPTS } from '../data/menu';
 import { ctxLabel, isFriday, lateLunch } from '../logic/weather';
-import { COLORS } from '../theme';
+import { COLORS, FONTS } from '../theme';
 import { LogEntry, Mood, WeatherMode, WeatherState } from '../types';
 
 const APP_LOGO = require('../../assets/logo.png');
@@ -64,11 +64,11 @@ export function HomeScreen({
           source={APP_LOGO}
           style={styles.heroLogo}
           resizeMode="contain"
-          accessibilityLabel="점심메뉴 월드컵 로고"
+          accessibilityLabel="한끼결정 로고"
         />
       </View>
       <Text accessibilityRole="header" style={styles.h1}>
-        점심메뉴 월드컵
+        한끼결정
       </Text>
       <Text style={styles.sub}>오늘 점심 뭐 먹지? 2개 중 하나만 골라요!</Text>
 
@@ -180,20 +180,23 @@ const styles = StyleSheet.create({
   },
   h1: {
     fontSize: 28,
-    fontWeight: '800',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     color: COLORS.text,
     textAlign: 'center',
     marginTop: 4,
   },
   sub: {
     fontSize: 15,
+    fontFamily: FONTS.body,
     color: COLORS.subText,
     textAlign: 'center',
     marginTop: 4,
     marginBottom: 20,
   },
   bold: {
-    fontWeight: '800',
+    fontFamily: FONTS.body,
+    fontWeight: '400',
     color: COLORS.text,
   },
   rateCard: {
@@ -206,6 +209,7 @@ const styles = StyleSheet.create({
   },
   rateQ: {
     fontSize: 16,
+    fontFamily: FONTS.body,
     color: COLORS.text,
     textAlign: 'center',
     marginBottom: 10,
@@ -230,21 +234,24 @@ const styles = StyleSheet.create({
   },
   rBtnText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     color: COLORS.text,
   },
   rBtnGoodText: {
     color: '#ffffff',
   },
   rBtnSkipText: {
-    fontWeight: '500',
+    fontFamily: FONTS.body,
+    fontWeight: '400',
     color: COLORS.subText,
   },
   pressed: {
     opacity: 0.75,
   },
   label: {
-    fontWeight: '700',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     fontSize: 15,
     color: COLORS.text,
     marginTop: 12,
@@ -269,11 +276,13 @@ const styles = StyleSheet.create({
     marginTop: 18,
   },
   ctxLabel: {
-    fontWeight: '700',
+    fontFamily: FONTS.body,
+    fontWeight: '400',
     fontSize: 14,
     color: COLORS.text,
   },
   ctxSub: {
+    fontFamily: FONTS.body,
     color: COLORS.subText,
     fontSize: 13,
     marginTop: 4,
@@ -290,18 +299,21 @@ const styles = StyleSheet.create({
   locBtnText: {
     color: COLORS.primary,
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
   },
   histWrap: {
     marginTop: 'auto',
     paddingTop: 22,
   },
   histText: {
+    fontFamily: FONTS.body,
     color: COLORS.subText,
     fontSize: 14,
   },
   histBold: {
     color: COLORS.text,
-    fontWeight: '700',
+    fontFamily: FONTS.body,
+    fontWeight: '400',
   },
 });

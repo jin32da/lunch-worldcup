@@ -2,7 +2,7 @@ import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GhostButton, MapButton, PrimaryButton } from '../components/Buttons';
 import { MenuArt } from '../components/MenuArt';
-import { COLORS } from '../theme';
+import { COLORS, FONTS } from '../theme';
 import { MenuItem } from '../types';
 
 interface Props {
@@ -58,7 +58,8 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   round: {
-    fontWeight: '800',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     fontSize: 20,
     color: COLORS.text,
   },
@@ -67,13 +68,15 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: 32,
-    fontWeight: '800',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     color: COLORS.text,
     marginTop: 4,
   },
   sub: {
     color: COLORS.subText,
     fontSize: 15,
+    fontFamily: FONTS.body,
     marginTop: 4,
     marginBottom: 16,
   },
@@ -93,11 +96,13 @@ const styles = StyleSheet.create({
   whyText: {
     color: COLORS.subText,
     fontSize: 14,
+    fontFamily: FONTS.body,
     textAlign: 'center',
   },
   note: {
     color: COLORS.subText,
     fontSize: 13,
+    fontFamily: FONTS.body,
     textAlign: 'center',
     marginTop: 14,
     lineHeight: 19,

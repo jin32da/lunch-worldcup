@@ -39,7 +39,7 @@ import {
   saveTeamMine,
   saveTeamRoom,
 } from './src/storage/storage';
-import { COLORS } from './src/theme';
+import { COLORS, FONTS } from './src/theme';
 import { openNaverMapNearby } from './src/utils/naverMap';
 import {
   LogEntry,
@@ -469,7 +469,7 @@ function MainApp() {
           style={styles.bootLogo}
           resizeMode="cover"
         />
-        <Text style={styles.bootTitle}>점심메뉴 월드컵</Text>
+        <Text style={styles.bootTitle}>한끼결정</Text>
         <Text style={styles.bootSub}>오늘의 점심을 준비하고 있어요</Text>
         <ActivityIndicator size="small" color={COLORS.primary} style={styles.bootSpinner} />
       </View>
@@ -680,13 +680,15 @@ const styles = StyleSheet.create({
     marginTop: 18,
     color: COLORS.text,
     fontSize: 18,
-    fontWeight: '700',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
   },
   bootSub: {
     marginTop: 6,
     color: COLORS.subText,
     fontSize: 14,
-    fontWeight: '500',
+    fontFamily: FONTS.body,
+    fontWeight: '400',
   },
   bootSpinner: {
     marginTop: 28,

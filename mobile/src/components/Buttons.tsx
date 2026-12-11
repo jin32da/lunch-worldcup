@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
-import { COLORS } from '../theme';
+import { COLORS, FONTS } from '../theme';
 
 interface ButtonProps {
   label: string;
@@ -150,7 +150,8 @@ const styles = StyleSheet.create({
   primaryText: {
     color: '#ffffff',
     fontSize: 17,
-    fontWeight: '700',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
   },
   primaryTextCompact: {
     fontSize: 15,
@@ -169,7 +170,8 @@ const styles = StyleSheet.create({
   ghostText: {
     fontSize: 16,
     color: COLORS.subText,
-    fontWeight: '600',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
   },
   mapBtn: {
     marginTop: 10,
@@ -186,7 +188,8 @@ const styles = StyleSheet.create({
   mapBtnText: {
     color: COLORS.naverText,
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
   },
   slotBtn: {
     marginTop: 10,
@@ -205,7 +208,8 @@ const styles = StyleSheet.create({
   slotBtnText: {
     color: COLORS.vsText,
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
   },
   dashed: {
     marginTop: 10,
@@ -222,7 +226,8 @@ const styles = StyleSheet.create({
   dashedText: {
     fontSize: 15,
     color: COLORS.subText,
-    fontWeight: '600',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
   },
   pressedFade: {
     opacity: 0.75,
@@ -253,14 +258,15 @@ const styles = StyleSheet.create({
   chipText: {
     fontSize: 15,
     color: COLORS.text,
-    fontWeight: '500',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
   },
   chipTextSmall: {
     fontSize: 13,
   },
   chipTextOn: {
     color: '#ffffff',
-    fontWeight: '700',
+    fontWeight: '400',
   },
   chipTextEx: {
     color: COLORS.exclText,
@@ -268,6 +274,6 @@ const styles = StyleSheet.create({
   },
   chipTextWarn: {
     color: COLORS.danger,
-    fontWeight: '700',
+    fontWeight: '400',
   },
 });

@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { MenuArt } from '../components/MenuArt';
 import { ROUND_NAMES } from '../data/menu';
-import { COLORS } from '../theme';
+import { COLORS, FONTS } from '../theme';
 import { MenuItem } from '../types';
 
 interface Props {
@@ -293,7 +293,7 @@ export function DuelScreen({
           <Text style={styles.exitText}>← 뒤로</Text>
         </Pressable>
         <Text accessibilityRole="header" style={styles.modeLabel}>
-          {isTeam ? '👥 팀 월드컵' : isFinalRound ? '🏆 결승전' : '🍽️ 점심메뉴 월드컵'}
+          {isTeam ? '👥 팀 한끼결정' : isFinalRound ? '🏆 결승전' : '🍽️ 한끼결정'}
         </Text>
         <View style={styles.countPill}>
           <Text style={styles.countText}>
@@ -448,11 +448,13 @@ const styles = StyleSheet.create({
   exitText: {
     color: COLORS.subText,
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: FONTS.body,
+    fontWeight: '400',
   },
   modeLabel: {
     textAlign: 'center',
-    fontWeight: '800',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     fontSize: 16,
     color: COLORS.text,
   },
@@ -468,7 +470,8 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     paddingHorizontal: 10,
     fontSize: 12,
-    fontWeight: '800',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     color: COLORS.subText,
     overflow: 'hidden',
   },
@@ -500,7 +503,8 @@ const styles = StyleSheet.create({
   },
   stepChipText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     color: COLORS.subText,
   },
   stepChipTextDone: {
@@ -508,11 +512,11 @@ const styles = StyleSheet.create({
   },
   stepChipTextActive: {
     color: '#ffffff',
-    fontWeight: '800',
+    fontWeight: '400',
   },
   stepChipTextFinal: {
     color: COLORS.vsText,
-    fontWeight: '800',
+    fontWeight: '400',
   },
   stepConnector: {
     flex: 1,
@@ -602,7 +606,8 @@ const styles = StyleSheet.create({
   pickBadgeText: {
     color: '#ffffff',
     fontSize: 13,
-    fontWeight: '800',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
   },
   elimBadge: {
     position: 'absolute',
@@ -617,7 +622,8 @@ const styles = StyleSheet.create({
   elimBadgeText: {
     color: '#ffffff',
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
   },
   loserTint: {
     position: 'absolute',
@@ -629,7 +635,8 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: 24,
-    fontWeight: '800',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     color: COLORS.text,
     marginTop: 6,
   },
@@ -639,11 +646,12 @@ const styles = StyleSheet.create({
   cat: {
     color: COLORS.subText,
     fontSize: 14,
+    fontFamily: FONTS.body,
     marginTop: 3,
   },
   catWarn: {
     color: COLORS.danger,
-    fontWeight: '700',
+    fontWeight: '400',
   },
   catLoser: {
     color: '#999999',
@@ -672,7 +680,8 @@ const styles = StyleSheet.create({
   },
   vsText: {
     color: COLORS.vsText,
-    fontWeight: '900',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     fontSize: 16,
   },
   bannerBackdrop: {
@@ -719,7 +728,8 @@ const styles = StyleSheet.create({
   bannerPillText: {
     color: '#ffffff',
     fontSize: 12,
-    fontWeight: '800',
+    fontFamily: FONTS.body,
+    fontWeight: '400',
     letterSpacing: 0.8,
   },
   bannerEmoji: {
@@ -728,7 +738,8 @@ const styles = StyleSheet.create({
   },
   bannerTitle: {
     fontSize: 28,
-    fontWeight: '900',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     color: COLORS.text,
     textAlign: 'center',
   },
@@ -737,6 +748,7 @@ const styles = StyleSheet.create({
   },
   bannerSub: {
     fontSize: 15,
+    fontFamily: FONTS.body,
     color: COLORS.subText,
     textAlign: 'center',
     marginTop: 8,
@@ -746,6 +758,7 @@ const styles = StyleSheet.create({
   },
   bannerSkip: {
     fontSize: 12,
+    fontFamily: FONTS.body,
     color: COLORS.mutedText,
     marginTop: 18,
   },

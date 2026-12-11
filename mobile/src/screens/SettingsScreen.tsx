@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Chip, GhostButton, PrimaryButton } from '../components/Buttons';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { CATEGORIES, MAX_EXCL, MENU } from '../data/menu';
-import { COLORS } from '../theme';
+import { COLORS, FONTS } from '../theme';
 
 interface Props {
   excl: Set<string>;
@@ -57,6 +57,7 @@ const styles = StyleSheet.create({
   },
   sub: {
     fontSize: 14,
+    fontFamily: FONTS.body,
     color: COLORS.subText,
     textAlign: 'center',
     marginTop: 4,
@@ -67,7 +68,8 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   grpTitle: {
-    fontWeight: '700',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     fontSize: 15,
     color: COLORS.subText,
     marginBottom: 8,

@@ -13,7 +13,7 @@ import {
 import { Chip, GhostButton, MapButton, PrimaryButton, SlotButton } from '../components/Buttons';
 import { MenuArt } from '../components/MenuArt';
 import { shuffle } from '../logic/tournament';
-import { COLORS } from '../theme';
+import { COLORS, FONTS } from '../theme';
 import { MenuItem } from '../types';
 
 interface Props {
@@ -495,16 +495,19 @@ const styles = StyleSheet.create({
   backText: {
     color: COLORS.subText,
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: FONTS.body,
+    fontWeight: '400',
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: '800',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     color: COLORS.text,
     textAlign: 'center',
   },
   sub: {
     fontSize: 14,
+    fontFamily: FONTS.body,
     color: COLORS.subText,
     textAlign: 'center',
     marginBottom: 14,
@@ -549,7 +552,8 @@ const styles = StyleSheet.create({
   cabinetBadge: {
     color: COLORS.vsText,
     fontSize: 13,
-    fontWeight: '900',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     letterSpacing: 0.6,
   },
   cabinetBadgeReach: {
@@ -654,7 +658,8 @@ const styles = StyleSheet.create({
   },
   indicatorText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     color: COLORS.slotLabel,
   },
   indicatorTextOn: {
@@ -672,11 +677,13 @@ const styles = StyleSheet.create({
   },
   missTitle: {
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: FONTS.body,
+    fontWeight: '400',
     color: COLORS.text,
   },
   missDetail: {
     fontSize: 13,
+    fontFamily: FONTS.body,
     color: COLORS.subText,
     marginTop: 4,
   },
@@ -692,17 +699,20 @@ const styles = StyleSheet.create({
   },
   winLabel: {
     fontSize: 14,
-    fontWeight: '800',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     color: COLORS.primary,
   },
   winName: {
     fontSize: 28,
-    fontWeight: '900',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     color: COLORS.text,
     marginTop: 4,
   },
   winMeta: {
     fontSize: 14,
+    fontFamily: FONTS.body,
     color: COLORS.subText,
     marginTop: 2,
   },
@@ -722,7 +732,8 @@ const styles = StyleSheet.create({
   whyText: {
     color: COLORS.subText,
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: FONTS.body,
+    fontWeight: '400',
     textAlign: 'center',
   },
   fullBtn: {
@@ -736,7 +747,8 @@ const styles = StyleSheet.create({
   },
   poolTitle: {
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     color: COLORS.subText,
     marginBottom: 10,
   },

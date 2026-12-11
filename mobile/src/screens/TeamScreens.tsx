@@ -5,7 +5,7 @@ import { MenuArt } from '../components/MenuArt';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { MENU } from '../data/menu';
 import { TallyResult, tallyCodes } from '../logic/team';
-import { COLORS } from '../theme';
+import { COLORS, FONTS } from '../theme';
 import { MenuItem, TeamSession } from '../types';
 import { copyToClipboard } from '../utils/platform';
 
@@ -79,7 +79,7 @@ export function TeamInviteScreen({
   onToast: (msg: string) => void;
 }) {
   const upperCode = session.code.toUpperCase();
-  const msg = `🍽️ 점심메뉴 월드컵 같이 해요!\n방 코드: ${upperCode}\n(점심메뉴 월드컵 앱 → 팀원과 같이 하기 → 방 참여하기에 붙여 넣으세요)`;
+  const msg = `🍽️ 한끼결정 같이 해요!\n방 코드: ${upperCode}\n(한끼결정 앱 → 팀원과 같이 하기 → 방 참여하기에 붙여 넣으세요)`;
 
   return (
     <View style={styles.root}>
@@ -196,7 +196,7 @@ export function TeamFinishScreen({
           label="📋 결과 코드 복사"
           style={{ width: '100%' }}
           onPress={async () => {
-            const ok = await copyToClipboard(`🍽️ 내 점심메뉴 월드컵 결과 코드: ${upper}`);
+            const ok = await copyToClipboard(`🍽️ 내 한끼결정 결과 코드: ${upper}`);
             if (ok) onToast('복사했어요 📋');
           }}
         />
@@ -380,6 +380,7 @@ const styles = StyleSheet.create({
   },
   sub: {
     fontSize: 14,
+    fontFamily: FONTS.body,
     color: COLORS.subText,
     textAlign: 'center',
     marginTop: 4,
@@ -393,7 +394,8 @@ const styles = StyleSheet.create({
     marginVertical: 7,
   },
   stepTitle: {
-    fontWeight: '700',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     fontSize: 15,
     color: COLORS.text,
     marginBottom: 6,
@@ -401,11 +403,13 @@ const styles = StyleSheet.create({
   note: {
     color: COLORS.subText,
     fontSize: 13,
+    fontFamily: FONTS.body,
     lineHeight: 18,
   },
   warnNote: {
     color: COLORS.danger,
     fontSize: 13,
+    fontFamily: FONTS.body,
     marginTop: 12,
     lineHeight: 19,
   },
@@ -444,14 +448,16 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   round: {
-    fontWeight: '800',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     fontSize: 20,
     color: COLORS.text,
     textAlign: 'center',
   },
   winName: {
     fontSize: 30,
-    fontWeight: '800',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     color: COLORS.text,
     textAlign: 'center',
   },
@@ -471,7 +477,8 @@ const styles = StyleSheet.create({
   grp: {
     marginTop: 14,
     marginBottom: 8,
-    fontWeight: '700',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     fontSize: 14,
     color: COLORS.subText,
   },
@@ -487,15 +494,18 @@ const styles = StyleSheet.create({
   },
   rowName: {
     fontSize: 15,
+    fontFamily: FONTS.body,
     color: COLORS.text,
   },
   rowScore: {
-    fontWeight: '800',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     fontSize: 15,
     color: COLORS.up,
   },
   rowWins: {
-    fontWeight: '500',
+    fontFamily: FONTS.body,
+    fontWeight: '400',
     fontSize: 12,
     color: COLORS.subText,
   },

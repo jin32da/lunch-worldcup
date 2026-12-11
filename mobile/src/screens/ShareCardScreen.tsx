@@ -7,7 +7,7 @@ import { captureRef } from 'react-native-view-shot';
 import { GhostButton, PrimaryButton } from '../components/Buttons';
 import { MenuArt } from '../components/MenuArt';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { COLORS } from '../theme';
+import { COLORS, FONTS } from '../theme';
 import { ShareCardParams } from '../types';
 import { isTossWebView } from '../utils/bridge';
 import { copyToClipboard } from '../utils/platform';
@@ -27,7 +27,7 @@ export function ShareCardScreen({ params, onBack, onToast }: Props) {
 
   const now = new Date();
   const dateStr = `${now.getFullYear()}.${now.getMonth() + 1}.${now.getDate()}`;
-  const fileName = `점심메뉴월드컵_${menu.n}.png`;
+  const fileName = `한끼결정_${menu.n}.png`;
   const shareText = `🍽️ ${title} ${menu.n}!\n${reasons.slice(0, 1).join('')}`;
 
   const captureNativeUri = async (): Promise<string | null> => {
@@ -154,7 +154,7 @@ export function ShareCardScreen({ params, onBack, onToast }: Props) {
 
         <View ref={cardRef} collapsable={false} style={styles.cardShadow}>
           <LinearGradient colors={[COLORS.bg, COLORS.bgGradEnd]} style={styles.card}>
-            <Text style={styles.brand}>🍽️ 점심메뉴 월드컵</Text>
+            <Text style={styles.brand}>🍽️ 한끼결정</Text>
             <Text style={styles.cardTitle}>{title}</Text>
 
             <View style={styles.artBox}>
@@ -222,6 +222,7 @@ const styles = StyleSheet.create({
   },
   sub: {
     fontSize: 14,
+    fontFamily: FONTS.body,
     color: COLORS.subText,
     textAlign: 'center',
     marginTop: 4,
@@ -247,12 +248,14 @@ const styles = StyleSheet.create({
   brand: {
     color: COLORS.subText,
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
   },
   cardTitle: {
     color: COLORS.text,
     fontSize: 23,
-    fontWeight: '800',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
   },
   artBox: {
     backgroundColor: COLORS.surface,
@@ -264,12 +267,14 @@ const styles = StyleSheet.create({
   menuName: {
     color: COLORS.text,
     fontSize: 32,
-    fontWeight: '800',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
   },
   menuMeta: {
     color: COLORS.subText,
     fontSize: 14,
-    fontWeight: '500',
+    fontFamily: FONTS.body,
+    fontWeight: '400',
   },
   reasonList: {
     gap: 6,
@@ -285,13 +290,15 @@ const styles = StyleSheet.create({
   reasonText: {
     color: COLORS.subText,
     fontSize: 12,
-    fontWeight: '600',
+    fontFamily: FONTS.body,
+    fontWeight: '400',
     textAlign: 'center',
   },
   date: {
     color: COLORS.mutedText,
     fontSize: 12,
-    fontWeight: '500',
+    fontFamily: FONTS.body,
+    fontWeight: '400',
   },
   previewBackdrop: {
     position: 'absolute',
@@ -311,12 +318,14 @@ const styles = StyleSheet.create({
   previewTitle: {
     color: COLORS.text,
     fontSize: 17,
-    fontWeight: '800',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     textAlign: 'center',
   },
   previewSub: {
     color: COLORS.subText,
     fontSize: 13,
+    fontFamily: FONTS.body,
     textAlign: 'center',
     marginTop: 6,
     marginBottom: 12,

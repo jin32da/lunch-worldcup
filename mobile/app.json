@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "점심메뉴 월드컵",
+    "name": "한끼결정",
     "slug": "lunch-worldcup",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -11,7 +11,7 @@
       "supportsTablet": true,
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "현재 날씨에 맞는 점심 메뉴를 추천하기 위해 위치 정보가 필요합니다.",
-        "NSPhotoLibraryAddUsageDescription": "점심메뉴 월드컵 결과 카드를 사진첩에 저장하기 위해 권한이 필요합니다.",
+        "NSPhotoLibraryAddUsageDescription": "한끼결정 결과 카드를 사진첩에 저장하기 위해 권한이 필요합니다.",
         "LSApplicationQueriesSchemes": [
           "nmap"
         ]
@@ -28,7 +28,7 @@
     },
     "web": {
       "favicon": "./assets/favicon.png",
-      "name": "점심메뉴 월드컵"
+      "name": "한끼결정"
     },
     "plugins": [
       "expo-sharing",
@@ -41,7 +41,7 @@
       [
         "expo-media-library",
         {
-          "savePhotosPermission": "점심메뉴 월드컵 결과 카드를 갤러리에 저장하기 위해 권한이 필요합니다."
+          "savePhotosPermission": "한끼결정 결과 카드를 갤러리에 저장하기 위해 권한이 필요합니다."
         }
       ]
     ]

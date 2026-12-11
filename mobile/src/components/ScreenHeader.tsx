@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { COLORS } from '../theme';
+import { COLORS, FONTS } from '../theme';
 
 interface Props {
   /** 화면 제목 (중앙) */
@@ -73,12 +73,14 @@ const styles = StyleSheet.create({
   sideText: {
     color: COLORS.subText,
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: FONTS.body,
+    fontWeight: '400',
   },
   title: {
     flex: 1,
     fontSize: 20,
-    fontWeight: '800',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     color: COLORS.text,
     textAlign: 'center',
   },

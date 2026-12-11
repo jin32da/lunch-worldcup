@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GhostButton } from '../components/Buttons';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { COLORS } from '../theme';
+import { COLORS, FONTS } from '../theme';
 import { TasteData } from '../types';
 
 interface Props {
@@ -117,6 +117,7 @@ const styles = StyleSheet.create({
   },
   sub: {
     fontSize: 14,
+    fontFamily: FONTS.body,
     color: COLORS.subText,
     textAlign: 'center',
     marginTop: 4,
@@ -124,6 +125,7 @@ const styles = StyleSheet.create({
   },
   empty: {
     fontSize: 15,
+    fontFamily: FONTS.body,
     color: COLORS.subText,
     textAlign: 'center',
     marginVertical: 28,
@@ -139,6 +141,7 @@ const styles = StyleSheet.create({
   },
   confirmText: {
     fontSize: 14,
+    fontFamily: FONTS.body,
     color: COLORS.text,
     textAlign: 'center',
     marginBottom: 12,
@@ -158,7 +161,8 @@ const styles = StyleSheet.create({
   },
   confirmCancelText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     color: COLORS.subText,
   },
   confirmDelete: {
@@ -166,7 +170,8 @@ const styles = StyleSheet.create({
   },
   confirmDeleteText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     color: '#ffffff',
   },
   pressed: {
@@ -178,7 +183,8 @@ const styles = StyleSheet.create({
   grp: {
     marginTop: 14,
     marginBottom: 8,
-    fontWeight: '700',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     fontSize: 15,
     color: COLORS.subText,
   },
@@ -194,10 +200,12 @@ const styles = StyleSheet.create({
   },
   rowName: {
     fontSize: 15,
+    fontFamily: FONTS.body,
     color: COLORS.text,
   },
   bar: {
-    fontWeight: '800',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     fontSize: 15,
   },
   up: {

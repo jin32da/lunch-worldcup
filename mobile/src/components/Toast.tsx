@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { COLORS } from '../theme';
+import { COLORS, FONTS } from '../theme';
 
 interface Props {
   message: string | null;
@@ -36,6 +36,7 @@ const styles = StyleSheet.create({
   text: {
     color: '#ffffff',
     fontSize: 14,
+    fontFamily: FONTS.body,
     textAlign: 'center',
   },
 });

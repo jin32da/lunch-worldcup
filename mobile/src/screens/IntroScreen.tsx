@@ -3,7 +3,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Image, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton } from '../components/Buttons';
-import { COLORS } from '../theme';
+import { COLORS, FONTS } from '../theme';
 
 const APP_LOGO = require('../../assets/logo.png');
 
@@ -63,7 +63,7 @@ export function IntroScreen({ onStart }: Props) {
               source={APP_LOGO}
               style={styles.logo}
               resizeMode="contain"
-              accessibilityLabel="점심메뉴 월드컵 로고"
+              accessibilityLabel="한끼결정 로고"
             />
           </Animated.View>
         </LinearGradient>
@@ -73,7 +73,7 @@ export function IntroScreen({ onStart }: Props) {
       <View style={[styles.body, { paddingBottom: Math.max(insets.bottom, 20) + 12 }]}>
         <View style={styles.copyBlock}>
           <Text accessibilityRole="header" style={styles.title}>
-            점심메뉴 월드컵
+            한끼결정
           </Text>
           <Text style={styles.subLight}>매일 반복되는 점심 고민,</Text>
           <Text style={styles.subBold}>두 개 중 하나만 골라 3분 안에 결정해요!</Text>
@@ -151,20 +151,23 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 34,
-    fontWeight: '800',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     color: COLORS.text,
     textAlign: 'center',
     marginBottom: 12,
   },
   subLight: {
     fontSize: 16,
+    fontFamily: FONTS.body,
     color: COLORS.subText,
     textAlign: 'center',
     lineHeight: 24,
   },
   subBold: {
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: FONTS.body,
+    fontWeight: '400',
     color: COLORS.text,
     textAlign: 'center',
     lineHeight: 24,
@@ -187,7 +190,8 @@ const styles = StyleSheet.create({
   },
   roundPillText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     color: COLORS.subText,
   },
   finalPill: {
@@ -196,7 +200,8 @@ const styles = StyleSheet.create({
   },
   finalPillText: {
     fontSize: 13,
-    fontWeight: '800',
+    fontFamily: FONTS.title,
+    fontWeight: '400',
     color: COLORS.vsText,
   },
   cta: {

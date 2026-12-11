@@ -50,7 +50,9 @@ function drawCanvas(
 ) {
   const W = 1080;
   const H = 1350;
-  const F = "-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+  // 앱 화면과 같은 폰트를 써요. (index.html에서 불러온 Google Fonts)
+  const TITLE = "'Jua', 'Gowun Dodum', sans-serif";
+  const BODY = "'Gowun Dodum', 'Jua', sans-serif";
   cv.width = W;
   cv.height = H;
   const g = cv.getContext('2d');
@@ -65,11 +67,11 @@ function drawCanvas(
   g.textAlign = 'center';
   g.textBaseline = 'alphabetic';
   g.fillStyle = '#4e5968';
-  g.font = '600 44px ' + F;
-  g.fillText('🍽️ 점심메뉴 월드컵', W / 2, 120);
+  g.font = '44px ' + TITLE;
+  g.fillText('🍽️ 한끼결정', W / 2, 120);
 
   g.fillStyle = '#191f28';
-  g.font = '800 72px ' + F;
+  g.font = '72px ' + TITLE;
   g.fillText(title, W / 2, 230);
 
   const S = 520;
@@ -94,15 +96,15 @@ function drawCanvas(
   }
 
   g.fillStyle = '#191f28';
-  g.font = '800 110px ' + F;
+  g.font = '110px ' + TITLE;
   g.fillText(menu.n, W / 2, y + S + 170);
 
   g.fillStyle = '#4e5968';
-  g.font = '500 44px ' + F;
+  g.font = '44px ' + BODY;
   g.fillText(`${menu.c} · ${menu.t.join(' · ')}`, W / 2, y + S + 240);
 
   let yy = y + S + 310;
-  g.font = '600 36px ' + F;
+  g.font = '36px ' + BODY;
   reasons.slice(0, 2).forEach((r) => {
     const w = Math.min(960, g.measureText(r).width + 80);
     g.fillStyle = '#fff';
@@ -115,8 +117,27 @@ function drawCanvas(
 
   const d = new Date();
   g.fillStyle = '#8b95a1';
-  g.font = '500 34px ' + F;
+  g.font = '34px ' + BODY;
   g.fillText(`${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`, W / 2, H - 60);
+}
+
+/**
+ * 캔버스는 폰트가 로드된 뒤에 그려야 글꼴이 적용돼요.
+ * (index.html에서 불러온 Jua·Gowun Dodum을 실제로 받아올 때까지 기다려요)
+ */
+async function waitForCardFonts(): Promise<void> {
+  if (typeof document === 'undefined') return;
+  const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+  if (!fonts) return;
+  try {
+    await Promise.all([
+      fonts.load("110px 'Jua'", '한끼결정'),
+      fonts.load("44px 'Gowun Dodum'", '한끼결정'),
+    ]);
+    await fonts.ready;
+  } catch {
+    // 폰트를 못 받아오면 기본 고딕으로 그려요.
+  }
 }
 
 function canvasToBlob(cv: HTMLCanvasElement): Promise<Blob | null> {
@@ -135,6 +156,7 @@ export async function renderWebCardBlob(
   reasons: string[]
 ): Promise<Blob | null> {
   if (typeof document === 'undefined') return null;
+  await waitForCardFonts();
   const cv = document.createElement('canvas');
   const uri = resolveWebAssetUri(menu.n);
   const im = uri ? await loadHtmlImage(uri) : null;

@@ -47,12 +47,32 @@ html = html.replace(
   'body {\n        overflow: hidden;\n        background-color: #f2f4f6;\n      }'
 );
 
+// 2-1) Load web fonts (Jua: 제목·버튼, Gowun Dodum: 본문).
+//      폰트를 바꿀 땐 여기 URL과 src/theme.ts의 FONTS만 고치면 돼요.
+const fontLinks = [
+  '<link rel="preconnect" href="https://fonts.googleapis.com" />',
+  '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />',
+  '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" />',
+].join('\n    ');
+if (!html.includes('fonts.googleapis.com/css2')) {
+  if (/<\/title>/i.test(html)) {
+    html = html.replace(/<\/title>/i, (m) => `${m}\n    ${fontLinks}`);
+  } else if (/<head[^>]*>/i.test(html)) {
+    html = html.replace(/<head[^>]*>/i, (m) => `${m}\n    ${fontLinks}`);
+  } else {
+    console.warn('WARN: <head> not found; Google Fonts link not injected.');
+  }
+}
+
+// 2-2) 앱 이름은 `한끼결정`으로 고정해요. (app.json 값이 바뀌어도 제목이 흔들리지 않게)
+html = html.replace(/<title>[^<]*<\/title>/i, '<title>한끼결정</title>');
+
 // 3) Inject SEO + Open Graph meta tags for KakaoTalk / Slack / SNS link previews
 const metaTags = [
-  '<meta name="description" content="오늘 점심 뭐 먹지? 16강 점심메뉴 월드컵, 3열 슬롯머신, 날씨·취향 맞춤 추천, 팀 점심 투표까지!" />',
+  '<meta name="description" content="오늘 점심 뭐 먹지? 한끼결정에서 16강 대결·슬롯머신·팀 투표로 3분 만에 정해요!" />',
   '<meta name="theme-color" content="#f2f4f6" />',
   '<meta property="og:type" content="website" />',
-  '<meta property="og:title" content="점심메뉴 월드컵" />',
+  '<meta property="og:title" content="한끼결정" />',
   '<meta property="og:description" content="오늘 점심 뭐 먹지? 2개 중 하나만 골라 3분 안에 결정해요!" />',
   '<meta property="og:image" content="/og-image.png" />',
 ].join('\n    ');
@@ -74,7 +94,7 @@ const bootCss = `<style id="lunch-boot-style">
         justify-content: center;
         gap: 0;
         background-color: #f2f4f6;
-        font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', system-ui, sans-serif;
+        font-family: 'Gowun Dodum', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
         -webkit-font-smoothing: antialiased;
       }
       .lw-boot-logo {
@@ -87,16 +107,18 @@ const bootCss = `<style id="lunch-boot-style">
       .lw-boot-title {
         margin-top: 18px;
         color: #191f28;
-        font-size: 18px;
-        font-weight: 700;
+        font-family: 'Jua', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+        font-size: 20px;
+        font-weight: 400;
         letter-spacing: -0.3px;
         line-height: 1.4;
       }
       .lw-boot-sub {
         margin-top: 6px;
         color: #4e5968;
+        font-family: 'Gowun Dodum', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
         font-size: 14px;
-        font-weight: 500;
+        font-weight: 400;
         letter-spacing: -0.2px;
       }
       .lw-boot-spinner {
@@ -118,7 +140,7 @@ const bootCss = `<style id="lunch-boot-style">
 
 const bootHtml = `<div class="lw-boot" role="status" aria-live="polite" aria-label="오늘의 점심을 준비하고 있어요">
       <img class="lw-boot-logo" src="/og-image.png" width="76" height="76" alt="" />
-      <div class="lw-boot-title">점심메뉴 월드컵</div>
+      <div class="lw-boot-title">한끼결정</div>
       <div class="lw-boot-sub">오늘의 점심을 준비하고 있어요</div>
       <div class="lw-boot-spinner" aria-hidden="true"></div>
     </div>`;
@@ -146,4 +168,6 @@ if (html.includes('lw-boot')) {
 }
 
 fs.writeFileSync(htmlPath, html, 'utf8');
-console.log('Polished dist/index.html (lang=ko, bg=#f2f4f6, SEO/OG tags, og-image.png, boot loader)');
+console.log(
+  'Polished dist/index.html (lang=ko, bg=#f2f4f6, Google Fonts Jua/Gowun Dodum, SEO/OG tags, og-image.png, boot loader)'
+);
