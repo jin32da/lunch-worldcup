@@ -54,6 +54,29 @@ export interface ShareCardParams {
   returnTo: 'home' | 'teamHome';
 }
 
+/** 나만의 맛집지도 — pastel-hex-map.js 지도에 놓는 건물 모양 4종 */
+export type FoodMapBuildingType = 'cafe' | 'restaurant' | 'mart' | 'commercial2f';
+
+export interface FoodMapPlace {
+  /** 6각 타일 축 좌표 (q, r) */
+  q: number;
+  r: number;
+  /** 건물 모양 */
+  type: FoodMapBuildingType;
+  /** 가게 이름 */
+  name: string;
+  /** 한줄평 (선택) */
+  memo: string;
+}
+
+export interface FoodMapState {
+  version: 1;
+  /** 3 = 37타일 · 5 = 91타일 · 7 = 169타일 */
+  radius: number;
+  gender: 'male' | 'female';
+  places: FoodMapPlace[];
+}
+
 export type ScreenName =
   | 'intro'
   | 'home'
@@ -67,4 +90,5 @@ export type ScreenName =
   | 'teamInvite'
   | 'teamJoin'
   | 'teamFinish'
-  | 'teamTally';
+  | 'teamTally'
+  | 'foodMap';

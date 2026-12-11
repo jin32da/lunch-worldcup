@@ -1,6 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MENU } from '../data/menu';
-import { LocationCache, LogEntry, TasteData } from '../types';
+import {
+  FoodMapBuildingType,
+  FoodMapPlace,
+  FoodMapState,
+  LocationCache,
+  LogEntry,
+  TasteData,
+} from '../types';
 
 export const KEYS = {
   hist: 'lunchHist',
@@ -10,6 +17,7 @@ export const KEYS = {
   loc: 'lunchLoc',
   teamRoom: 'teamRoom',
   teamMine: 'teamMine',
+  foodMap: 'lunchFoodMap',
 } as const;
 
 export interface PersistedState {
@@ -101,4 +109,41 @@ export async function saveTeamRoom(code: string): Promise<void> {
 
 export async function saveTeamMine(code: string): Promise<void> {
   await AsyncStorage.setItem(KEYS.teamMine, code);
+}
+
+/* =====================================================================
+   나만의 맛집지도 — pastel-hex-map.js 의 반경·캐릭터·타일 배치를 그대로 저장
+   (지도 모듈의 exportState() 형태에 가게 이름·한줄평을 더해 둡니다)
+   ===================================================================== */
+const FOOD_MAP_TYPES: FoodMapBuildingType[] = ['cafe', 'restaurant', 'mart', 'commercial2f'];
+
+export async function loadFoodMapState(): Promise<FoodMapState | null> {
+  const raw = await AsyncStorage.getItem(KEYS.foodMap);
+  const saved = safeParse<Partial<FoodMapState> | null>(raw, null);
+  if (!saved || typeof saved !== 'object' || !Array.isArray(saved.places)) return null;
+
+  const places: FoodMapPlace[] = saved.places
+    .filter((p) => p && typeof p.q === 'number' && typeof p.r === 'number')
+    .map((p) => ({
+      q: Math.round(p.q),
+      r: Math.round(p.r),
+      type: FOOD_MAP_TYPES.includes(p.type) ? p.type : 'restaurant',
+      name: typeof p.name === 'string' ? p.name : '내 가게',
+      memo: typeof p.memo === 'string' ? p.memo : '',
+    }));
+
+  return {
+    version: 1,
+    radius: typeof saved.radius === 'number' ? saved.radius : 5,
+    gender: saved.gender === 'female' ? 'female' : 'male',
+    places,
+  };
+}
+
+export async function saveFoodMapState(state: FoodMapState): Promise<void> {
+  await AsyncStorage.setItem(KEYS.foodMap, JSON.stringify(state));
+}
+
+export async function clearFoodMapState(): Promise<void> {
+  await AsyncStorage.removeItem(KEYS.foodMap);
 }

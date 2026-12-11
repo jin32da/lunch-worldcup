@@ -23,6 +23,18 @@ if (ogSrc) {
   fs.copyFileSync(ogSrc, path.join(distDir, 'og-image.png'));
 }
 
+// 0) 맛집지도 3D 모듈(pastel-hex-map.js, 약 820KB)은 필요한 화면에서만 동적 로드하므로
+//    번들에 넣지 않고 dist/vendor/ 로 그대로 복사해 둡니다.
+const vendorSrc = path.join(mobileDir, 'assets', 'vendor', 'pastel-hex-map.js');
+if (fs.existsSync(vendorSrc)) {
+  const vendorDir = path.join(distDir, 'vendor');
+  fs.mkdirSync(vendorDir, { recursive: true });
+  fs.copyFileSync(vendorSrc, path.join(vendorDir, 'pastel-hex-map.js'));
+  console.log('Copied assets/vendor/pastel-hex-map.js → dist/vendor/pastel-hex-map.js');
+} else {
+  console.warn('WARN: assets/vendor/pastel-hex-map.js not found; 맛집지도 모듈을 복사하지 못했어요.');
+}
+
 let html = fs.readFileSync(htmlPath, 'utf8');
 
 // 1) Set Korean document language

@@ -14,6 +14,7 @@ import {
 } from './src/logic/tournament';
 import { INITIAL_WEATHER, fetchWeather } from './src/logic/weather';
 import { DuelScreen } from './src/screens/DuelScreen';
+import { FoodMapScreen } from './src/screens/FoodMapScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { IntroScreen } from './src/screens/IntroScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
@@ -504,6 +505,7 @@ function MainApp() {
             onOpenTeam={() => setScreen('teamHome')}
             onOpenSettings={() => setScreen('settings')}
             onOpenTaste={() => setScreen('taste')}
+            onOpenFoodMap={() => setScreen('foodMap')}
             onUseMyLocation={handleUseMyLocation}
             locating={locating}
           />
@@ -565,6 +567,8 @@ function MainApp() {
         {screen === 'taste' && (
           <TasteScreen taste={taste} onBack={goBack} onReset={handleResetTaste} />
         )}
+
+        {screen === 'foodMap' && <FoodMapScreen onBack={goBack} onToast={showToast} />}
 
         {screen === 'shareCard' && shareParams && (
           <ShareCardScreen
