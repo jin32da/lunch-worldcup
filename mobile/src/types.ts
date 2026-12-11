@@ -63,10 +63,12 @@ export interface FoodMapPlace {
   r: number;
   /** 건물 모양 */
   type: FoodMapBuildingType;
-  /** 가게 이름 */
-  name: string;
+  /** 메뉴 (필수) — 지도 말풍선·저장 목록의 대표 제목 */
+  menu: string;
+  /** 식당·카페명 (선택) */
+  placeName: string;
   /** 한줄평 (선택) */
-  memo: string;
+  note: string;
 }
 
 export interface FoodMapState {

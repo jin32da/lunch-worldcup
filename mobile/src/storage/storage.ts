@@ -117,20 +117,35 @@ export async function saveTeamMine(code: string): Promise<void> {
    ===================================================================== */
 const FOOD_MAP_TYPES: FoodMapBuildingType[] = ['cafe', 'restaurant', 'mart', 'commercial2f'];
 
+/** 2026-12-11 이전 저장값(name·memo)을 함께 읽기 위한 형태 */
+type StoredFoodMapPlace = Partial<FoodMapPlace> & { name?: unknown; memo?: unknown };
+
 export async function loadFoodMapState(): Promise<FoodMapState | null> {
   const raw = await AsyncStorage.getItem(KEYS.foodMap);
   const saved = safeParse<Partial<FoodMapState> | null>(raw, null);
   if (!saved || typeof saved !== 'object' || !Array.isArray(saved.places)) return null;
 
-  const places: FoodMapPlace[] = saved.places
+  const places: FoodMapPlace[] = (saved.places as unknown as StoredFoodMapPlace[])
     .filter((p) => p && typeof p.q === 'number' && typeof p.r === 'number')
-    .map((p) => ({
-      q: Math.round(p.q),
-      r: Math.round(p.r),
-      type: FOOD_MAP_TYPES.includes(p.type) ? p.type : 'restaurant',
-      name: typeof p.name === 'string' ? p.name : '내 가게',
-      memo: typeof p.memo === 'string' ? p.memo : '',
-    }));
+    .map((p) => {
+      // 하위 호환: 예전 값은 name(가게 이름)·memo(한줄평)만 있어요.
+      // 메뉴가 없던 시절의 이름은 그대로 대표 제목(menu)으로 이어받습니다.
+      const legacyName = typeof p.name === 'string' ? p.name.trim() : '';
+      const legacyMemo = typeof p.memo === 'string' ? p.memo.trim() : '';
+      const menu = typeof p.menu === 'string' ? p.menu.trim() : '';
+      const placeName = typeof p.placeName === 'string' ? p.placeName.trim() : '';
+      const note = typeof p.note === 'string' ? p.note.trim() : '';
+      return {
+        q: Math.round(p.q as number),
+        r: Math.round(p.r as number),
+        type: FOOD_MAP_TYPES.includes(p.type as FoodMapBuildingType)
+          ? (p.type as FoodMapBuildingType)
+          : 'restaurant',
+        menu: menu || legacyName || '내 맛집',
+        placeName,
+        note: note || legacyMemo,
+      };
+    });
 
   return {
     version: 1,

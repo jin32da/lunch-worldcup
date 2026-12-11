@@ -22,7 +22,7 @@ import { FoodMapBuildingType, FoodMapPlace, FoodMapState } from '../types';
      동적 <script> 로드해 홈 첫 로딩 속도를 건드리지 않아요.
    · useBuiltInModal: false → 모듈 자체 입력창을 끄고, 타일 클릭은
      onTileClick 으로 받아 한끼결정 스타일(주아·고운돋움) 모달에서
-     가게 이름·한줄평을 입력해요.
+     메뉴(필수)·식당·카페명(선택)·한줄평(선택)을 입력해요.
    · 화면을 나갈 때 destroy() 로 WebGL·이벤트·DOM 을 정리해요.
    ===================================================================== */
 
@@ -125,12 +125,17 @@ interface EditorState {
   q: number;
   r: number;
   type: FoodMapBuildingType;
-  name: string;
-  memo: string;
+  menu: string;
+  placeName: string;
+  note: string;
 }
 
-function bubbleLabel(name: string, memo: string): string {
-  const text = memo ? `${name} · ${memo}` : name;
+/** 말풍선 한 줄 라벨 — 메뉴가 대표, 식당·카페명과 한줄평은 뒤에 붙여요. */
+function bubbleLabel(menu: string, placeName: string, note: string): string {
+  const text = [menu, placeName, note]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(' · ');
   return text.length > LABEL_MAX ? `${text.slice(0, LABEL_MAX - 1)}…` : text;
 }
 
@@ -148,12 +153,12 @@ function toModuleState(state: FoodMapState) {
       q: p.q,
       r: p.r,
       type: p.type,
-      label: bubbleLabel(p.name, p.memo),
+      label: bubbleLabel(p.menu, p.placeName, p.note),
     })),
   };
 }
 
-/** 모듈의 exportState() 를 앱 상태로 되돌립니다 (가게 이름·한줄평은 이전 값을 이어받아요). */
+/** 모듈의 exportState() 를 앱 상태로 되돌립니다 (메뉴·식당명·한줄평은 이전 값을 이어받아요). */
 function mergeFromModule(exported: MapExportState | null, prevPlaces: FoodMapPlace[]): FoodMapState {
   const prev = new Map(prevPlaces.map((p) => [`${p.q},${p.r}`, p]));
   const seen = new Set<string>();
@@ -165,12 +170,14 @@ function mergeFromModule(exported: MapExportState | null, prevPlaces: FoodMapPla
     if (seen.has(key)) return;
     seen.add(key);
     const old = prev.get(key);
+    const label = typeof b.label === 'string' && b.label ? b.label : '';
     places.push({
       q: b.q,
       r: b.r,
       type: isBuildingType(b.type) ? b.type : old?.type ?? 'restaurant',
-      name: old?.name ?? (typeof b.label === 'string' && b.label ? b.label : '내 가게'),
-      memo: old?.memo ?? '',
+      menu: old?.menu ?? (label || '내 맛집'),
+      placeName: old?.placeName ?? '',
+      note: old?.note ?? '',
     });
   });
 
@@ -224,8 +231,9 @@ export function FoodMapScreen({ onBack, onToast }: Props) {
           q: existing.q,
           r: existing.r,
           type: existing.type,
-          name: existing.name,
-          memo: existing.memo,
+          menu: existing.menu,
+          placeName: existing.placeName,
+          note: existing.note,
         });
         return;
       }
@@ -235,8 +243,9 @@ export function FoodMapScreen({ onBack, onToast }: Props) {
         q: detail.q,
         r: detail.r,
         type: isBuildingType(buildingType) ? buildingType : 'restaurant',
-        name: '',
-        memo: '',
+        menu: '',
+        placeName: '',
+        note: '',
       });
     },
     [onToast]
@@ -338,20 +347,20 @@ export function FoodMapScreen({ onBack, onToast }: Props) {
 
   const saveEditor = useCallback(() => {
     if (!editor) return;
-    const name = editor.name.trim();
-    if (!name) {
-      onToast('가게 이름을 적어 주세요');
+    const menu = editor.menu.trim();
+    if (!menu) {
+      onToast('메뉴를 적어 주세요');
       return;
     }
-    const memo = editor.memo.trim();
 
-    // 모듈 onChange 가 이름·한줄평을 이어받도록 먼저 반영해 둡니다.
+    // 모듈 onChange 가 메뉴·식당명·한줄평을 이어받도록 먼저 반영해 둡니다.
     const place: FoodMapPlace = {
       q: editor.q,
       r: editor.r,
       type: editor.type,
-      name: name.slice(0, 24),
-      memo: memo.slice(0, 40),
+      menu: menu.slice(0, 24),
+      placeName: editor.placeName.trim().slice(0, 24),
+      note: editor.note.trim().slice(0, 40),
     };
     const nextPlaces = [
       ...placesRef.current.filter((p) => !(p.q === editor.q && p.r === editor.r)),
@@ -366,13 +375,13 @@ export function FoodMapScreen({ onBack, onToast }: Props) {
         editor.q,
         editor.r,
         editor.type,
-        bubbleLabel(place.name, place.memo)
+        bubbleLabel(place.menu, place.placeName, place.note)
       );
       if (!result.ok) onToast('이 타일에는 놓을 수 없어요');
     }
 
     setEditor(null);
-    onToast(editor.mode === 'new' ? `${place.name}, 지도에 놓았어요 🗺️` : `${place.name}, 저장했어요`);
+    onToast(editor.mode === 'new' ? `${place.menu}, 지도에 놓았어요 🗺️` : `${place.menu}, 저장했어요`);
   }, [editor, onToast]);
 
   const deletePlace = useCallback(() => {
@@ -487,8 +496,9 @@ export function FoodMapScreen({ onBack, onToast }: Props) {
                     q: place.q,
                     r: place.r,
                     type: place.type,
-                    name: place.name,
-                    memo: place.memo,
+                    menu: place.menu,
+                    placeName: place.placeName,
+                    note: place.note,
                   })
                 }
                 style={({ pressed }) => [styles.listRow, pressed && styles.pressed]}
@@ -496,10 +506,11 @@ export function FoodMapScreen({ onBack, onToast }: Props) {
                 <View style={[styles.listDot, { backgroundColor: TYPE_DOT[place.type] }]} />
                 <View style={styles.listMain}>
                   <Text style={styles.listName} numberOfLines={1}>
-                    {place.name}
+                    {place.menu}
                   </Text>
                   <Text style={styles.listMemo} numberOfLines={1}>
-                    {place.memo || `타일 (${place.q}, ${place.r})`}
+                    {[place.placeName, place.note].filter(Boolean).join(' · ') ||
+                      `타일 (${place.q}, ${place.r})`}
                   </Text>
                 </View>
                 <Text style={styles.listEdit}>수정</Text>
@@ -530,21 +541,35 @@ export function FoodMapScreen({ onBack, onToast }: Props) {
               ))}
             </View>
 
-            <Text style={styles.fieldLabel}>가게 이름</Text>
+            <Text style={styles.fieldLabel}>메뉴 (필수)</Text>
             <TextInput
-              value={editor.name}
-              onChangeText={(text) => setEditor({ ...editor, name: text })}
-              placeholder="예: 순대국 맛집"
+              value={editor.menu}
+              onChangeText={(text) => setEditor({ ...editor, menu: text })}
+              placeholder="예: 순대국"
               placeholderTextColor={COLORS.placeholderText}
               maxLength={24}
               style={styles.input}
-              accessibilityLabel="가게 이름"
+              accessibilityLabel="메뉴 (필수)"
+            />
+            {!editor.menu.trim() ? (
+              <Text style={styles.fieldHint}>메뉴를 적으면 저장할 수 있어요</Text>
+            ) : null}
+
+            <Text style={styles.fieldLabel}>식당·카페명 (선택)</Text>
+            <TextInput
+              value={editor.placeName}
+              onChangeText={(text) => setEditor({ ...editor, placeName: text })}
+              placeholder="예: 김가네"
+              placeholderTextColor={COLORS.placeholderText}
+              maxLength={24}
+              style={styles.input}
+              accessibilityLabel="식당·카페명 (선택)"
             />
 
             <Text style={styles.fieldLabel}>한줄평 (선택)</Text>
             <TextInput
-              value={editor.memo}
-              onChangeText={(text) => setEditor({ ...editor, memo: text })}
+              value={editor.note}
+              onChangeText={(text) => setEditor({ ...editor, note: text })}
               placeholder="예: 국물이 진해요 · 12:00~21:00"
               placeholderTextColor={COLORS.placeholderText}
               maxLength={40}
@@ -557,6 +582,7 @@ export function FoodMapScreen({ onBack, onToast }: Props) {
               label={editor.mode === 'new' ? '지도에 놓기' : '저장'}
               onPress={saveEditor}
               compact
+              disabled={!editor.menu.trim()}
             />
             <View style={styles.sheetRow}>
               {editor.mode === 'edit' ? (
@@ -781,6 +807,12 @@ const styles = StyleSheet.create({
     color: COLORS.subText,
     marginTop: 10,
     marginBottom: 6,
+  },
+  fieldHint: {
+    fontSize: 12,
+    fontFamily: FONTS.body,
+    color: COLORS.mutedText,
+    marginTop: 5,
   },
   typeRow: {
     flexDirection: 'row',

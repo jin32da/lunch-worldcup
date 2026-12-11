@@ -8,22 +8,42 @@ interface ButtonProps {
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
   compact?: boolean;
+  /** 필수 입력이 비었을 때처럼 누를 수 없는 상태 */
+  disabled?: boolean;
 }
 
-export function PrimaryButton({ label, icon, onPress, style, compact = false }: ButtonProps) {
+export function PrimaryButton({
+  label,
+  icon,
+  onPress,
+  style,
+  compact = false,
+  disabled = false,
+}: ButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.primary,
         compact && styles.primaryCompact,
-        pressed && styles.primaryPressed,
+        disabled && styles.primaryDisabled,
+        pressed && !disabled && styles.primaryPressed,
         style,
       ]}
     >
       {icon ? <Text style={styles.btnIcon}>{icon}</Text> : null}
-      <Text style={[styles.primaryText, compact && styles.primaryTextCompact]}>{label}</Text>
+      <Text
+        style={[
+          styles.primaryText,
+          compact && styles.primaryTextCompact,
+          disabled && styles.primaryTextDisabled,
+        ]}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -142,6 +162,12 @@ const styles = StyleSheet.create({
   primaryCompact: {
     marginTop: 10,
     paddingVertical: 13,
+  },
+  primaryDisabled: {
+    backgroundColor: COLORS.border,
+  },
+  primaryTextDisabled: {
+    color: COLORS.mutedText,
   },
   primaryPressed: {
     backgroundColor: COLORS.primaryShadow,
