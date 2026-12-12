@@ -585,7 +585,12 @@ export function FoodMapScreen({ onBack, onToast }: Props) {
             <Text style={styles.sheetSub}>타일 ({editor.q}, {editor.r})</Text>
 
             <Text style={styles.fieldLabel}>건물 모양</Text>
-            <View style={styles.typeGrid}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.typeRow}
+              accessibilityLabel="건물 모양 선택"
+            >
               {BUILDING_TYPES.map((t) => {
                 const active = editor.type === t.id;
                 return (
@@ -604,14 +609,10 @@ export function FoodMapScreen({ onBack, onToast }: Props) {
                     <View style={[styles.typeThumbWrap, active && styles.typeThumbWrapActive]}>
                       <Image source={t.image} style={styles.typeThumb} resizeMode="contain" />
                     </View>
-                    <Text style={[styles.typeCardLabel, active && styles.typeCardLabelActive]}>
-                      {t.label}
-                    </Text>
-                    <Text style={styles.typeCardHint}>{t.hint}</Text>
                   </Pressable>
                 );
               })}
-            </View>
+            </ScrollView>
 
             <Text style={styles.fieldLabel}>메뉴 (필수)</Text>
             <TextInput
@@ -888,17 +889,15 @@ const styles = StyleSheet.create({
     color: COLORS.mutedText,
     marginTop: 5,
   },
-  typeGrid: {
+  typeRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: 8,
+    paddingRight: 4,
   },
   typeCard: {
-    width: '31.5%',
-    flexGrow: 1,
+    width: 92,
     alignItems: 'center',
-    paddingVertical: 6,
-    paddingHorizontal: 4,
+    padding: 5,
     borderRadius: 14,
     borderWidth: 2,
     borderColor: COLORS.border,
@@ -923,22 +922,6 @@ const styles = StyleSheet.create({
   typeThumb: {
     width: '94%',
     height: '94%',
-  },
-  typeCardLabel: {
-    marginTop: 4,
-    fontSize: 13,
-    fontFamily: FONTS.title,
-    fontWeight: '400',
-    color: COLORS.text,
-  },
-  typeCardLabelActive: {
-    color: COLORS.primary,
-  },
-  typeCardHint: {
-    fontSize: 10.5,
-    fontFamily: FONTS.body,
-    color: COLORS.mutedText,
-    marginTop: 1,
   },
   input: {
     borderWidth: 1,

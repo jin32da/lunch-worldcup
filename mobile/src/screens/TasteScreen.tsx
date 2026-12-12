@@ -44,15 +44,6 @@ export function TasteScreen({ taste, foodMapCount, onOpenFoodMap, onBack, onRese
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <Text style={styles.sub}>먹고 난 뒤 평가가 쌓이면 후보 구성에 반영돼요.</Text>
 
-        <DashedButton
-          label={`🗺️ 나만의 맛집지도${foodMapCount > 0 ? ` (${foodMapCount}곳)` : ''}`}
-          onPress={onOpenFoodMap}
-          style={styles.mapEntry}
-        />
-        <Text style={styles.mapHint}>
-          지도에 내 맛집을 건물로 놓고, 타일을 눌러 메뉴·한줄평을 적어 둘 수 있어요.
-        </Text>
-
         {empty ? (
           <Text style={styles.empty}>
             아직 평가가 없어요.{'\n'}우승 메뉴를 드신 뒤 처음 화면에서 평가해 주세요.
@@ -114,6 +105,15 @@ export function TasteScreen({ taste, foodMapCount, onOpenFoodMap, onBack, onRese
         ) : (
           <GhostButton label="취향 기록 지우기" onPress={() => setConfirmOpen(true)} />
         )}
+
+        <DashedButton
+          label={`🗺️ 나만의 맛집지도${foodMapCount > 0 ? ` (${foodMapCount}곳)` : ''}`}
+          onPress={onOpenFoodMap}
+          style={styles.mapEntry}
+        />
+        <Text style={styles.mapHint}>
+          지도에 내 맛집을 건물로 놓고, 타일을 눌러 메뉴·한줄평을 적어 둘 수 있어요.
+        </Text>
       </ScrollView>
     </View>
   );
