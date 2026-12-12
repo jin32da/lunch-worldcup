@@ -1,17 +1,20 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { GhostButton } from '../components/Buttons';
+import { DashedButton, GhostButton } from '../components/Buttons';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { COLORS, FONTS } from '../theme';
 import { TasteData } from '../types';
 
 interface Props {
   taste: TasteData;
+  /** 저장된 맛집 수 (나만의 맛집지도 배지) */
+  foodMapCount: number;
+  onOpenFoodMap: () => void;
   onBack: () => void;
   onReset: () => void;
 }
 
-export function TasteScreen({ taste, onBack, onReset }: Props) {
+export function TasteScreen({ taste, foodMapCount, onOpenFoodMap, onBack, onReset }: Props) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const entries = (o: Record<string, number>) => Object.entries(o).filter(([, v]) => v !== 0);
   const likes = entries(taste.m)
@@ -40,6 +43,15 @@ export function TasteScreen({ taste, onBack, onReset }: Props) {
       <ScreenHeader title="내 취향" onBack={onBack} />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <Text style={styles.sub}>먹고 난 뒤 평가가 쌓이면 후보 구성에 반영돼요.</Text>
+
+        <DashedButton
+          label={`🗺️ 나만의 맛집지도${foodMapCount > 0 ? ` (${foodMapCount}곳)` : ''}`}
+          onPress={onOpenFoodMap}
+          style={styles.mapEntry}
+        />
+        <Text style={styles.mapHint}>
+          지도에 내 맛집을 건물로 놓고, 타일을 눌러 메뉴·한줄평을 적어 둘 수 있어요.
+        </Text>
 
         {empty ? (
           <Text style={styles.empty}>
@@ -130,6 +142,18 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginVertical: 28,
     lineHeight: 22,
+  },
+  mapEntry: {
+    marginTop: 12,
+  },
+  mapHint: {
+    fontSize: 12.5,
+    fontFamily: FONTS.body,
+    color: COLORS.mutedText,
+    textAlign: 'center',
+    marginTop: 6,
+    marginBottom: 4,
+    lineHeight: 18,
   },
   confirmBox: {
     marginTop: 10,

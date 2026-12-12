@@ -32,6 +32,7 @@ import { WinScreen } from './src/screens/WinScreen';
 import {
   EMPTY_TASTE,
   clearTasteAndLog,
+  loadFoodMapState,
   loadInitialState,
   saveExcl,
   saveHist,
@@ -65,6 +66,8 @@ function MainApp() {
   const [taste, setTaste] = useState<TasteData>(EMPTY_TASTE);
   const [teamRoom, setTeamRoom] = useState<string | null>(null);
   const [teamMine, setTeamMine] = useState<string | null>(null);
+  /** 저장된 맛집 수 — 내 취향 화면의 🗺️ 나만의 맛집지도 배지 */
+  const [foodMapCount, setFoodMapCount] = useState(0);
 
   // Home context
   const [picked, setPicked] = useState<Set<Mood>>(new Set());
@@ -126,6 +129,20 @@ function MainApp() {
     };
   }, []);
 
+  // 맛집지도에 다녀오거나 저장하면 배지 숫자를 다시 읽어요.
+  useEffect(() => {
+    if (screen !== 'taste') return;
+    let active = true;
+    loadFoodMapState()
+      .then((state) => {
+        if (active) setFoodMapCount(state?.places.length ?? 0);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [screen]);
+
   // 뒤로가기 공통 처리 (웹 히스토리 · 안드로이드 하드웨어 백)
   const canShowScreen = useCallback(
     (target: ScreenName): boolean => {
@@ -155,6 +172,11 @@ function MainApp() {
     if (screen === 'intro' || screen === 'home') return false;
     if (screen === 'shareCard' && shareParams) {
       setScreen(shareParams.returnTo);
+      return true;
+    }
+    // 나만의 맛집지도는 '내 취향' 안에 있어요 → 뒤로 가면 내 취향으로
+    if (screen === 'foodMap') {
+      setScreen('taste');
       return true;
     }
     if (
@@ -505,7 +527,6 @@ function MainApp() {
             onOpenTeam={() => setScreen('teamHome')}
             onOpenSettings={() => setScreen('settings')}
             onOpenTaste={() => setScreen('taste')}
-            onOpenFoodMap={() => setScreen('foodMap')}
             onUseMyLocation={handleUseMyLocation}
             locating={locating}
           />
@@ -565,7 +586,13 @@ function MainApp() {
         )}
 
         {screen === 'taste' && (
-          <TasteScreen taste={taste} onBack={goBack} onReset={handleResetTaste} />
+          <TasteScreen
+            taste={taste}
+            foodMapCount={foodMapCount}
+            onOpenFoodMap={() => setScreen('foodMap')}
+            onBack={goBack}
+            onReset={handleResetTaste}
+          />
         )}
 
         {screen === 'foodMap' && <FoodMapScreen onBack={goBack} onToast={showToast} />}

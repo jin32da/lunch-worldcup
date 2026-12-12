@@ -2163,23 +2163,26 @@
 
   /* ================= core/buildings.js → NS.PastelBuildings ================= */
 /* =====================================================================
-   buildings.js — 파스텔 미니어처 음식점 4종 (식당1~식당4)
+   buildings.js — 파스텔 미니어처 식당 6종 (단층 3 + 2층 3)
    ---------------------------------------------------------------------
-   · cafe          식당1 (카페형)      : 따뜻한 크림/피치 벽 + 줄무늬 어닝 + 통유리 + 측면 돌출 간판
-   · restaurant    식당2 (분식형)      : 코랄/살구 외관 + 정면 강조 간판 + 출입문·창문 + 작은 차양
-   · mart          식당3 (마트형)      : 민트/스카이블루 포인트 띠 + 가로형 간판 + 쇼윈도 + 입구 계단
-   · commercial2f  식당4 (2층 식당)    : 1층 매장(어닝·쇼윈도) + 2층 창문·옥상 난간 (높이 약 7.3 유닛)
+   단층 (높이 약 4.2~4.8 유닛)
+   · korean1f   한식·밥집   : 따뜻한 우드·크림 벽, 기와(힙) 지붕, 격자 창, 간판·입간판, 화분
+   · bistro1f   분식·면집   : 코랄·살구 외관, 붉은 줄무늬 천막, 노렌·등불, 오픈 카운터 창·의자
+   · cafe1f     카페·디저트 : 크림·피치 벽, 줄무늬 어닝, 통유리, 야외 원형 테이블·파라솔
 
-   v4 확대 (2번 방법: 캐릭터 3.40 유지 + 타일·상가 함께 확대)
-   · 모든 상가 지오메트리는 v3 와 같은 설계 치수로 만들고 root.scale = SCALE(3.2) 로 일괄 확대
-     → 1층 상가 높이 약 4.2~4.6, 2층 상가 약 7.0~7.5 유닛 (캐릭터 3.40 의 2배 이상)
-   · 가로/세로 폭도 같은 비율로 커져 홀쭉해지지 않는다 (실측 폭 약 2.5~2.7 유닛)
+   2층 (높이 약 7.0~7.6 유닛)
+   · brunch2f   양식·브런치 : 벽돌·베이지 2층, 2층 테라스 난간, 대형 창, 측면 원형 돌출 간판
+   · grill2f    고기·이자카야: 다크우드·웜오렌지 2층, 연통(굴뚝), 처마 등불, 1·2층 창
+   · rooftop2f  루프탑 식당 : 민트·화이트 2층, 1층 어닝 쇼윈도, 옥상 파라솔·테이블
 
    공통 규칙
-   · 모든 파츠의 로컬 최저점 = y 0  →  HEXMAP.addObject(q, r, obj) 로 타일 윗면(top)에 정확히 접지
-   · 확대 후 최대 반경 약 1.8 유닛 (타일 상면 반경 2.92 의 0.62 — 여유 있게 수용)
+   · 모든 상가는 로컬 설계 치수로 만든 뒤 root.scale = SCALE(3.2) 로 일괄 확대
+     → 1층 약 4.2~4.8, 2층 약 7.0~7.6 유닛 (캐릭터 3.40 의 2배 이상)
+   · 건물 전체의 로컬 최저점 = y 0 → HEXMAP.addObject(q, r, obj) 로 타일 윗면에 정확히 접지
+   · 확대 후 최대 반경 약 1.8 유닛 이하 (타일 상면 반경 2.92 의 0.62 — 여유 있게 수용)
    · 모서리는 전부 ExtrudeGeometry 베벨(roundedBox) 또는 라운딩 파츠(라테·구·토러스)
    · MeshStandardMaterial (metalness 0, roughness 0.80~0.86) · 전 파츠 castShadow/receiveShadow
+   · 구버전 키(restaurant/cafe/mart/commercial2f)는 create() 에서 새 6종으로 정규화
    ===================================================================== */
 (function (global) {
   'use strict';
@@ -2187,7 +2190,7 @@
   var TAU = Math.PI * 2;
   var D2R = Math.PI / 180;
 
-  /* v4: 상가 4종 일괄 확대 배율 — 캐릭터(3.40)는 그대로 두고 건물만 키운다 */
+  /* v4: 상가 일괄 확대 배율 — 캐릭터(3.40)는 그대로 두고 건물만 키운다 */
   var SCALE = 3.2;
 
   /* =====================================================================
@@ -2341,6 +2344,22 @@
     return g;
   }
 
+  /* 기와 지붕(힙 지붕) — 바닥이 y=0, 꼭대기 y=h. 4면 원뿔대를 직사각형으로 늘린다.
+     topFrac = 꼭대기 평면의 크기 비율(0.4 → 지붕마루를 얹을 수 있는 납작한 상면) */
+  function hipRoofGeo(w, d, h, topFrac) {
+    var tf = topFrac == null ? 0.16 : topFrac;
+    var g = new THREE.CylinderGeometry(tf, 1, 1, 4, 1);
+    g.rotateY(Math.PI / 4);
+    g.scale(w / (2 * Math.SQRT1_2), h, d / (2 * Math.SQRT1_2));
+    g.translate(0, h / 2, 0);
+    // 기와면이 납작하게 뭉개지지 않도록 면별 노멀(플랫 셰이딩)
+    var flat = g.toNonIndexed();
+    flat.computeVertexNormals();
+    g.dispose();
+    flat.userData.geometryKind = 'CylinderGeometry(hip4,flat)';
+    return flat;
+  }
+
   /* =====================================================================
      파츠 수집기
      ===================================================================== */
@@ -2394,21 +2413,29 @@
   function windowUnit(B, M, o) {
     var w = o.w, h = o.h;
     var bar = o.bar || 0.016;
+    var glassMat = o.glass || M.glass;
+    var frameMat = o.frame || M.frame;
     var g = wallGroup(B, o);
-    addTo(B, g, roundedBox(w, h, 0.024, 0.006, 0.005), M.glass, o.name + '-glass', [0, 0, 0.012]);
+    addTo(B, g, roundedBox(w, h, 0.024, 0.006, 0.005), glassMat, o.name + '-glass', [0, 0, 0.012]);
     var zf = 0.030;
-    addTo(B, g, roundedBox(w + bar * 2, bar, 0.02, 0.005, 0.004), M.frame, o.name + '-frame-t', [0, h / 2 + bar / 2, zf]);
-    addTo(B, g, roundedBox(w + bar * 2, bar, 0.02, 0.005, 0.004), M.frame, o.name + '-frame-b', [0, -h / 2 - bar / 2, zf]);
-    addTo(B, g, roundedBox(bar, h, 0.02, 0.005, 0.004), M.frame, o.name + '-frame-l', [-w / 2 - bar / 2, 0, zf]);
-    addTo(B, g, roundedBox(bar, h, 0.02, 0.005, 0.004), M.frame, o.name + '-frame-r', [w / 2 + bar / 2, 0, zf]);
+    addTo(B, g, roundedBox(w + bar * 2, bar, 0.02, 0.005, 0.004), frameMat, o.name + '-frame-t', [0, h / 2 + bar / 2, zf]);
+    addTo(B, g, roundedBox(w + bar * 2, bar, 0.02, 0.005, 0.004), frameMat, o.name + '-frame-b', [0, -h / 2 - bar / 2, zf]);
+    addTo(B, g, roundedBox(bar, h, 0.02, 0.005, 0.004), frameMat, o.name + '-frame-l', [-w / 2 - bar / 2, 0, zf]);
+    addTo(B, g, roundedBox(bar, h, 0.02, 0.005, 0.004), frameMat, o.name + '-frame-r', [w / 2 + bar / 2, 0, zf]);
     if (o.mullions) {
       for (var i = 1; i <= o.mullions; i++) {
         var mx = -w / 2 + (w / (o.mullions + 1)) * i;
-        addTo(B, g, roundedBox(bar * 0.8, h, 0.018, 0.004, 0.004), M.frame, o.name + '-mullion-' + i, [mx, 0, zf + 0.001]);
+        addTo(B, g, roundedBox(bar * 0.8, h, 0.018, 0.004, 0.004), frameMat, o.name + '-mullion-' + i, [mx, 0, zf + 0.001]);
+      }
+    }
+    if (o.tracks) {
+      for (var k = 1; k <= o.tracks; k++) {
+        var ty = -h / 2 + (h / (o.tracks + 1)) * k;
+        addTo(B, g, roundedBox(w, bar * 0.8, 0.018, 0.004, 0.004), frameMat, o.name + '-track-' + k, [0, ty, zf + 0.001]);
       }
     }
     if (o.sill) {
-      addTo(B, g, roundedBox(w + 0.05, 0.022, 0.048, 0.008, 0.006), M.frame, o.name + '-sill', [0, -h / 2 - 0.03, 0.020]);
+      addTo(B, g, roundedBox(w + 0.05, 0.022, 0.048, 0.008, 0.006), frameMat, o.name + '-sill', [0, -h / 2 - 0.03, 0.020]);
     }
     return g;
   }
@@ -2417,13 +2444,15 @@
   function doorUnit(B, M, o) {
     var w = o.w, h = o.h;
     var bar = 0.016;
+    var glassMat = o.glass || M.glass;
+    var frameMat = o.frame || M.frame;
     var g = wallGroup(B, o);
-    addTo(B, g, roundedBox(w, h, 0.026, 0.008, 0.006), M.glass, o.name + '-glass', [0, 0, 0.013]);
+    addTo(B, g, roundedBox(w, h, 0.026, 0.008, 0.006), glassMat, o.name + '-glass', [0, 0, 0.013]);
     var zf = 0.032;
-    addTo(B, g, roundedBox(w + bar * 2, bar, 0.022, 0.005, 0.004), M.frame, o.name + '-frame-t', [0, h / 2 + bar / 2, zf]);
-    addTo(B, g, roundedBox(w + bar * 2, bar, 0.022, 0.005, 0.004), M.frame, o.name + '-frame-b', [0, -h / 2 - bar / 2, zf]);
-    addTo(B, g, roundedBox(bar, h, 0.022, 0.005, 0.004), M.frame, o.name + '-frame-l', [-w / 2 - bar / 2, 0, zf]);
-    addTo(B, g, roundedBox(bar, h, 0.022, 0.005, 0.004), M.frame, o.name + '-frame-r', [w / 2 + bar / 2, 0, zf]);
+    addTo(B, g, roundedBox(w + bar * 2, bar, 0.022, 0.005, 0.004), frameMat, o.name + '-frame-t', [0, h / 2 + bar / 2, zf]);
+    addTo(B, g, roundedBox(w + bar * 2, bar, 0.022, 0.005, 0.004), frameMat, o.name + '-frame-b', [0, -h / 2 - bar / 2, zf]);
+    addTo(B, g, roundedBox(bar, h, 0.022, 0.005, 0.004), frameMat, o.name + '-frame-l', [-w / 2 - bar / 2, 0, zf]);
+    addTo(B, g, roundedBox(bar, h, 0.022, 0.005, 0.004), frameMat, o.name + '-frame-r', [w / 2 + bar / 2, 0, zf]);
     addTo(B, g, horizontalCylinderGeo(0.009, 0.05, 0.004), M.metal, o.name + '-handle',
       [w / 2 - 0.035, -0.02, zf + 0.012]);
     if (o.handle2) {
@@ -2440,6 +2469,8 @@
     var depth = o.depth;
     var tilt = (o.tilt == null ? 19 : o.tilt) * D2R;
     var x0 = o.x, y0 = o.y, z0 = o.z;
+    var clothA = o.clothA || M.clothA;
+    var clothB = o.clothB || M.clothB;
     var slope = new THREE.Group();
     slope.name = o.name + '-slope';
     slope.position.set(x0, y0, z0);
@@ -2447,7 +2478,7 @@
     B.root.add(slope);
     for (var i = 0; i < n; i++) {
       var m = new THREE.Mesh(roundedBox(sw * 0.99, 0.026, depth, 0.008, 0.008),
-        (i % 2 === 0) ? M.clothA : M.clothB);
+        (i % 2 === 0) ? clothA : clothB);
       m.name = o.name + '-strip-' + i;
       m.castShadow = true;
       m.receiveShadow = true;
@@ -2460,7 +2491,7 @@
     var frontZ = z0 + Math.cos(tilt) * depth;
     for (var j = 0; j < n; j++) {
       var v = B.add(roundedBox(sw * 0.94, 0.058, 0.022, 0.024, 0.008),
-        (j % 2 === 0) ? M.clothA : M.clothB,
+        (j % 2 === 0) ? clothA : clothB,
         o.name + '-valance-' + j,
         [-o.w / 2 + sw * (j + 0.5) + x0, frontY - 0.030, frontZ + 0.004]);
       v.userData.role = 'valance';
@@ -2520,22 +2551,269 @@
     B.add(cylinderGeo(0.034, 0.016, 0.005), M.metal, 'vent-cap', [x, y + h, z]);
   }
 
+  /* 노렌(가게 앞 천막 커튼) — 봉 + 늘어뜨린 천 조각 */
+  function noren(B, M, o) {
+    var n = o.strips || 4;
+    var sw = o.w / n;
+    B.add(horizontalCylinderGeo(0.008, o.w + 0.06, 0.003), M.wood, o.name + '-rod', [o.x + (o.w + 0.06) / 2, o.y, o.z]);
+    for (var i = 0; i < n; i++) {
+      var m = B.add(roundedBox(sw * 0.92, o.h, 0.014, 0.010, 0.005), o.mat || M.clothA,
+        o.name + '-cloth-' + i, [o.x - o.w / 2 + sw * (i + 0.5), o.y - o.h / 2 - 0.008, o.z + 0.004]);
+      m.userData.role = 'noren';
+    }
+  }
+
+  /* 등불 — 매다는 실 + 둥근 등 + 위아래 캡 */
+  function lantern(B, M, x, yTop, z, s, mat) {
+    s = s || 1;
+    B.add(cylinderGeo(0.0035 * s, 0.05 * s, 0.001), M.metal, 'lantern-wire', [x, yTop - 0.05 * s, z]);
+    var body = B.add(new THREE.SphereGeometry(0.046 * s, 18, 14), mat || M.lantern,
+      'lantern-body', [x, yTop - 0.096 * s, z]);
+    body.scale.set(1, 0.86, 1);
+    body.userData.role = 'lantern';
+    B.add(cylinderGeo(0.018 * s, 0.010 * s, 0.003), M.wood, 'lantern-cap-t', [x, yTop - 0.060 * s, z]);
+    B.add(cylinderGeo(0.018 * s, 0.010 * s, 0.003), M.wood, 'lantern-cap-b', [x, yTop - 0.132 * s, z]);
+    return body;
+  }
+
+  /* 야외 원형 테이블 + 의자 */
+  function roundTable(B, M, x, y, z, s) {
+    s = s || 1;
+    B.add(cylinderGeo(0.086 * s, 0.018 * s, 0.006), M.wood, 'table-top', [x, y + 0.250 * s, z]);
+    B.add(cylinderGeo(0.011 * s, 0.238 * s, 0.003), M.metal, 'table-leg', [x, y, z]);
+    B.add(cylinderGeo(0.050 * s, 0.012 * s, 0.005), M.metal, 'table-foot', [x, y, z]);
+    [-1, 1].forEach(function (k, i) {
+      var sz = z + k * 0.175 * s;
+      B.add(cylinderGeo(0.044 * s, 0.024 * s, 0.007), M.wood2 || M.wood, 'stool-seat-' + i, [x, y + 0.155 * s, sz]);
+      B.add(cylinderGeo(0.011 * s, 0.145 * s, 0.004), M.metal, 'stool-leg-' + i, [x, y, sz]);
+    });
+  }
+
+  /* 파라솔 — 기둥 + 우산 천 + 꼭지 */
+  function parasol(B, M, x, y, z, s, mat, rimR, poleH) {
+    s = s || 1;
+    var r = (rimR == null ? 0.086 : rimR) * s;
+    var ph = (poleH == null ? 0.30 : poleH) * s;
+    B.add(cylinderGeo(0.008 * s, ph, 0.002), M.metal, 'parasol-pole', [x, y, z]);
+    var cy = ph - r * 0.5;
+    var canopy = B.add(new THREE.CylinderGeometry(0.008 * s, r, r * 1.25, 14, 1, true), mat || M.clothA,
+      'parasol-canopy', [x, y + cy - r * 0.2, z]);
+    canopy.userData.role = 'parasol';
+    // 우산 끝 장식 천(스캘럽 느낌) + 테두리
+    B.add(new THREE.TorusGeometry(r, 0.012 * s, 8, 26), M.clothB || M.trim, 'parasol-fringe', [x, y + cy - r * 0.8, z], [Math.PI / 2, 0, 0]);
+    B.add(new THREE.TorusGeometry(r * 0.55, 0.006 * s, 8, 20), M.trim, 'parasol-rim', [x, y + cy + r * 0.1, z], [Math.PI / 2, 0, 0]);
+    B.add(cylinderGeo(0.009 * s, 0.030 * s, 0.003), M.trim, 'parasol-tip', [x, y + ph + 0.012 * s, z]);
+  }
+
+  /* 옥상 / 테라스 난간 — 가로 레일 + 세로 기둥 */
+  function railing(B, M, o) {
+    var n = o.balusters || 6;
+    var span = o.w;
+    var g = new THREE.Group();
+    g.name = o.name + '-grp';
+    g.position.set(o.x, o.y, o.z);
+    g.rotation.y = o.rotY || 0;
+    B.root.add(g);
+    addTo(B, g, roundedBox(span + 0.04, 0.018, 0.026, 0.008, 0.006), M.trim, o.name + '-rail-top', [0, o.h, 0]);
+    addTo(B, g, roundedBox(span + 0.04, 0.014, 0.022, 0.006, 0.005), M.trim, o.name + '-rail-bot', [0, 0.02, 0]);
+    for (var i = 0; i < n; i++) {
+      var bx = -span / 2 + (span / (n - 1)) * i;
+      addTo(B, g, cylinderGeo(0.007, o.h, 0.002), M.trim, o.name + '-baluster-' + i, [bx, 0, 0]);
+    }
+  }
+
+  /* 굴뚝 / 연통 — 바닥 y0 부터 세우는 금속 파이프 + 캡 */
+  function chimney(B, M, x, y0, z, h, r) {
+    r = r || 0.045;
+    B.add(cylinderGeo(r, h, 0.006), M.pipe || M.metal, 'chimney-pipe', [x, y0, z]);
+    B.add(cylinderGeo(r * 1.55, 0.018, 0.006), M.pipe || M.metal, 'chimney-collar', [x, y0 + h - 0.16, z]);
+    B.add(cylinderGeo(r * 1.6, 0.020, 0.006), M.frame, 'chimney-cap', [x, y0 + h, z]);
+    // 연통 지지대
+    B.add(roundedBox(r * 2.2, 0.016, 0.03, 0.006, 0.004), M.pipe || M.metal, 'chimney-brace', [x, y0 + h - 0.30, z + r * 0.9]);
+  }
+
   /* =====================================================================
-     1. 카페 · 베이커리
+     1. 한식 · 밥집 (단층)
      ===================================================================== */
-  function buildCafe() {
-    var B = new Builder('cafe', '카페');
+  function buildKorean1F() {
+    var B = new Builder('korean1f', '한식');
+    var M = {
+      wall: pastel('#F8EDDD', ROUGH.wall),
+      wall2: pastel('#F0DCC2', ROUGH.wall),
+      wood: pastel('#C08B60', ROUGH.wood),
+      wood2: pastel('#A26F45', ROUGH.wood),
+      trim: pastel('#EBD9BF', ROUGH.trim),
+      base: pastel('#DED3C2', ROUGH.trim),
+      roof: pastel('#8798A6', ROUGH.roof),
+      roof2: pastel('#63747F', ROUGH.roof),
+      clothA: pastel('#E7B58B', ROUGH.cloth),
+      clothB: pastel('#FDF3E4', ROUGH.cloth),
+      frame: pastel('#F0E4D0', ROUGH.trim),
+      glass: pastel('#D8E7E0', ROUGH.glass),
+      hanji: pastel('#EFE6CE', ROUGH.glass),
+      sign: pastel('#B06C3E', ROUGH.sign),
+      cream: pastel('#FFF7EA', ROUGH.sign),
+      metal: pastel('#DAD3C7', ROUGH.metal),
+      pot: pastel('#D9A079', ROUGH.trim),
+      green: pastel('#B4D2AC', ROUGH.green)
+    };
+
+    var W = 0.70, D = 0.64, WALL = 0.98;
+    var zf = D / 2;
+    var baseY = 0.045;
+    var topY = baseY + WALL;
+
+    // 기단 · 벽체 · 하단 목재 띠
+    B.add(roundedBox(W + 0.08, baseY, D + 0.08, 0.018, 0.010), M.base, 'plinth', [0, baseY / 2, 0]);
+    B.add(roundedBox(W, WALL, D, 0.038, 0.014), M.wall, 'wall', [0, baseY + WALL / 2, 0]);
+    B.add(roundedBox(W + 0.012, 0.30, D + 0.012, 0.014, 0.010), M.wall2, 'lower-band', [0, baseY + 0.15, 0]);
+
+    // 앞 모서리 기둥 + 상인방 (한옥 목구조 느낌)
+    [-1, 1].forEach(function (s, i) {
+      B.add(roundedBox(0.055, WALL - 0.01, 0.055, 0.014, 0.010), M.wood2,
+        'post-' + i, [s * (W / 2 - 0.026), baseY + (WALL - 0.01) / 2, zf - 0.014]);
+      B.add(roundedBox(0.055, WALL - 0.01, 0.055, 0.014, 0.010), M.wood2,
+        'post-back-' + i, [s * (W / 2 - 0.026), baseY + (WALL - 0.01) / 2, -zf + 0.014]);
+    });
+    B.add(roundedBox(W + 0.028, 0.062, 0.060, 0.014, 0.010), M.wood2, 'lintel', [0, topY - 0.048, zf - 0.012]);
+
+    // 격자 창 (정면 왼쪽) + 출입문 (오른쪽)
+    windowUnit(B, M, {
+      name: 'win', x: -0.15, y: baseY + 0.44, z: zf, w: 0.26, h: 0.46,
+      mullions: 2, tracks: 1, sill: true, bar: 0.013,
+      frame: M.wood, glass: M.hanji
+    });
+    doorUnit(B, M, { name: 'door', x: 0.215, y: baseY + 0.35, z: zf, w: 0.17, h: 0.70, frame: M.wood, glass: M.hanji });
+
+    // 지붕 — 처마판 + 기와(힙) + 지붕마루
+    var eaveY = topY + 0.030;
+    B.add(roundedBox(W + 0.11, 0.045, D + 0.11, 0.016, 0.012), M.roof2, 'eave', [0, topY + 0.015, 0]);
+    B.add(hipRoofGeo(W + 0.09, D + 0.09, 0.40), M.roof, 'roof-hip', [0, eaveY, 0]);
+    // 지붕마루 (평평한 상면에 얹는다)
+    B.add(roundedBox(W * 0.20, 0.046, 0.066, 0.018, 0.012), M.roof2, 'ridge', [0, eaveY + 0.40 + 0.004, 0]);
+    [-1, 1].forEach(function (s, i) {
+      B.add(roundedBox(0.038, 0.064, 0.064, 0.018, 0.010), M.roof2, 'ridge-end-' + i,
+        [s * (W * 0.10 + 0.008), eaveY + 0.40 + 0.001, 0]);
+    });
+    // 서까래 (처마 밑 목재)
+    for (var r = 0; r < 5; r++) {
+      B.add(roundedBox(0.020, 0.018, 0.085, 0.006, 0.004), M.wood,
+        'rafter-' + r, [-0.26 + r * 0.13, eaveY - 0.020, zf + 0.055]);
+    }
+
+    // 간판 (상인방 아래) + 흰 글자 막대
+    var sy = topY - 0.185;
+    signBoard(B, M, { name: 'sign', x: 0.0, y: sy, z: zf - 0.004, w: 0.42, h: 0.135, mat: M.wood });
+    B.add(roundedBox(0.135, 0.028, 0.020, 0.008, 0.006), M.cream, 'sign-bar-1', [-0.080, sy + 0.002, zf + 0.040]);
+    B.add(roundedBox(0.095, 0.028, 0.020, 0.008, 0.006), M.cream, 'sign-bar-2', [0.075, sy + 0.002, zf + 0.040]);
+
+    // 입간판 (A형 메뉴판) — 문 앞 오른쪽
+    B.add(roundedBox(0.125, 0.165, 0.016, 0.010, 0.007), M.wood, 'menu-board', [0.272, 0.105, zf + 0.082], [0.15, -0.26, 0]);
+    B.add(roundedBox(0.095, 0.125, 0.008, 0.008, 0.005), M.cream, 'menu-paper', [0.272, 0.105, zf + 0.092], [0.15, -0.26, 0]);
+    B.add(roundedBox(0.070, 0.011, 0.010, 0.004, 0.003), M.sign, 'menu-line-1', [0.270, 0.140, zf + 0.098], [0.15, -0.26, 0]);
+    B.add(roundedBox(0.055, 0.011, 0.010, 0.004, 0.003), M.sign, 'menu-line-2', [0.273, 0.113, zf + 0.098], [0.15, -0.26, 0]);
+
+    // 입구 단 · 매트 · 화분
+    B.add(roundedBox(0.24, 0.032, 0.075, 0.012, 0.008), M.base, 'step', [0.215, 0.016, zf + 0.052]);
+    B.add(roundedBox(0.185, 0.010, 0.075, 0.008, 0.005), M.trim, 'door-mat', [0.215, 0.008, zf + 0.098]);
+    pottedPlant(B, M, -0.31, zf - 0.02, 1.0);
+    pottedPlant(B, M, 0.31, zf - 0.02, 0.85);
+
+    return B.root;
+  }
+
+  /* =====================================================================
+     2. 분식 · 면집 (단층)
+     ===================================================================== */
+  function buildBistro1F() {
+    var B = new Builder('bistro1f', '분식');
+    var M = {
+      wall: pastel('#F7BCA4', ROUGH.wall),
+      wall2: pastel('#F3A98C', ROUGH.wall),
+      trim: pastel('#F8DCCB', ROUGH.trim),
+      base: pastel('#EBC3AE', ROUGH.trim),
+      roof: pastel('#F2C6B1', ROUGH.roof),
+      clothA: pastel('#E4705F', ROUGH.cloth),
+      clothB: pastel('#FDEDE2', ROUGH.cloth),
+      frame: pastel('#F8E6D8', ROUGH.trim),
+      glass: pastel('#DCEBE6', ROUGH.glass),
+      sign: pastel('#D9604F', ROUGH.sign),
+      cream: pastel('#FFF6EC', ROUGH.sign),
+      wood: pastel('#BE8762', ROUGH.wood),
+      wood2: pastel('#A26F45', ROUGH.wood),
+      metal: pastel('#D9CFC4', ROUGH.metal),
+      pot: pastel('#D89C7C', ROUGH.trim),
+      green: pastel('#B3CFA9', ROUGH.green),
+      lantern: pastel('#F5A85F', ROUGH.sign),
+      noren: pastel('#C7503F', ROUGH.cloth)
+    };
+
+    var W = 0.72, D = 0.62, WALL = 1.13;
+    var zf = D / 2;
+    var baseY = 0.045;
+    var topY = baseY + WALL;
+
+    B.add(roundedBox(W + 0.07, baseY, D + 0.07, 0.018, 0.010), M.base, 'plinth', [0, baseY / 2, 0]);
+    B.add(roundedBox(W, WALL, D, 0.036, 0.014), M.wall, 'wall', [0, baseY + WALL / 2, 0]);
+    // 상단 포인트 띠
+    B.add(roundedBox(W + 0.014, 0.055, D + 0.014, 0.012, 0.008), M.wall2, 'accent-band', [0, topY - 0.055, 0]);
+    B.add(roundedBox(W + 0.05, 0.046, D + 0.05, 0.014, 0.010), M.trim, 'cornice', [0, topY + 0.023, 0]);
+    B.add(roundedBox(W + 0.028, 0.034, D + 0.028, 0.012, 0.010), M.roof, 'roof-slab', [0, topY + 0.046 + 0.017, 0]);
+
+    // 오픈 카운터 창 (넓게) + 바깥 카운터 선반 + 원형 의자
+    windowUnit(B, M, { name: 'counter-win', x: -0.10, y: baseY + 0.44, z: zf, w: 0.40, h: 0.36, mullions: 1, bar: 0.014 });
+    B.add(roundedBox(0.44, 0.026, 0.085, 0.010, 0.007), M.wood, 'counter-shelf', [-0.10, baseY + 0.255, zf + 0.042]);
+    [-0.21, -0.01].forEach(function (x, i) {
+      B.add(cylinderGeo(0.052, 0.026, 0.007), M.wood2, 'stool-seat-' + i, [x, 0.205, zf + 0.118]);
+      B.add(cylinderGeo(0.012, 0.192, 0.004), M.metal, 'stool-leg-' + i, [x, 0, zf + 0.118]);
+    });
+
+    // 출입문 (오른쪽) + 노렌
+    doorUnit(B, M, { name: 'door', x: 0.235, y: baseY + 0.34, z: zf, w: 0.17, h: 0.68 });
+    noren(B, M, { name: 'noren', x: 0.235, y: baseY + 0.755, z: zf + 0.044, w: 0.22, h: 0.14, strips: 3, mat: M.noren });
+
+    // 붉은 줄무늬 천막 (카운터 위)
+    awningUnit(B, M, { name: 'awning', x: -0.10, y: topY - 0.285, z: zf, w: 0.44, depth: 0.13, tilt: 22, strips: 6 });
+
+    // 간판 + 국수 그릇 엠블럼
+    var sy = topY - 0.105;
+    signBoard(B, M, { name: 'sign', x: 0.0, y: sy, z: zf - 0.002, w: 0.46, h: 0.115 });
+    B.add(latheGeo(roundCylinderProfile(0.030, 0.020, 0.018, 0.004, 0.004, 2), 22), M.cream, 'sign-bowl',
+      [-0.115, sy - 0.010, zf + 0.032], [Math.PI, 0, 0]);
+    B.add(roundedBox(0.030, 0.010, 0.016, 0.004, 0.003), M.cream, 'sign-steam-1', [-0.030, sy + 0.020, zf + 0.032]);
+    B.add(roundedBox(0.022, 0.010, 0.016, 0.004, 0.003), M.cream, 'sign-steam-2', [0.010, sy + 0.006, zf + 0.032]);
+    B.add(roundedBox(0.095, 0.024, 0.018, 0.008, 0.006), M.cream, 'sign-bar', [0.105, sy - 0.004, zf + 0.032]);
+
+    // 처마 등불 2개
+    lantern(B, M, -0.31, topY - 0.10, zf + 0.035, 1.0);
+    lantern(B, M, 0.31, topY - 0.10, zf + 0.035, 1.0);
+
+    // 입구 단 · 매트 · 화분 · 환기관
+    B.add(roundedBox(0.24, 0.032, 0.075, 0.012, 0.008), M.base, 'step', [0.235, 0.016, zf + 0.052]);
+    B.add(roundedBox(0.18, 0.010, 0.075, 0.008, 0.005), M.trim, 'door-mat', [0.235, 0.008, zf + 0.095]);
+    pottedPlant(B, M, -0.33, zf - 0.01, 0.9);
+    waterTank(B, M, W / 2 - 0.15, topY + 0.075, -D / 2 + 0.14, 0.85);
+    acUnit(B, M, -W / 2 + 0.16, topY + 0.10, -D / 2 + 0.14, 0.85, 0.35);
+
+    return B.root;
+  }
+
+  /* =====================================================================
+     3. 카페 · 디저트 (단층)
+     ===================================================================== */
+  function buildCafe1F() {
+    var B = new Builder('cafe1f', '카페');
     var M = {
       wall: pastel('#F7E6D2', ROUGH.wall),
       wall2: pastel('#F3D8BE', ROUGH.wall),
       trim: pastel('#EAD5B8', ROUGH.trim),
       base: pastel('#E6D2B8', ROUGH.trim),
       roof: pastel('#EFDCC6', ROUGH.roof),
-      clothA: pastel('#F6C4AC', ROUGH.cloth),
-      clothB: pastel('#FDF2E6', ROUGH.cloth),
+      clothA: pastel('#F09274', ROUGH.cloth),
+      clothB: pastel('#FFF8EE', ROUGH.cloth),
       frame: pastel('#E7D2B6', ROUGH.trim),
       glass: pastel('#D9EAE4', ROUGH.glass),
-      sign: pastel('#F2B49F', ROUGH.sign),
+      sign: pastel('#E58A70', ROUGH.sign),
       cream: pastel('#FDF5EA', ROUGH.sign),
       wood: pastel('#C08A66', ROUGH.wood),
       metal: pastel('#DDD3C6', ROUGH.metal),
@@ -2560,7 +2838,7 @@
     B.add(roundedBox(0.105, 0.022, 0.105, 0.008, 0.006), M.trim, 'chimney-cap', [-0.17, topY + 0.052 + 0.17, -0.12]);
     acUnit(B, M, 0.16, topY + 0.09, -0.10, 0.95, 0.3);
 
-    // 통유리 창 (정면 오른쪽) + 문 (왼쪽) — v4: 출입문 0.66 · 창 0.58 (캐릭터 3.40 과의 비율 보정)
+    // 통유리 창 (정면 오른쪽) + 문 (왼쪽)
     windowUnit(B, M, { name: 'store-win', x: 0.105, y: baseY + 0.39, z: zf, w: 0.33, h: 0.58, mullions: 1, sill: true });
     doorUnit(B, M, { name: 'door', x: -0.185, y: baseY + 0.33, z: zf, w: 0.165, h: 0.66 });
 
@@ -2592,6 +2870,10 @@
         [W / 2 + 0.070 + s * 0.016, baseY + 0.672, 0.035]);
     });
 
+    // 야외 원형 테이블 + 파라솔 (건물 오른쪽 옆, 돌출 간판 아래)
+    parasol(B, M, 0.400, 0, 0.220, 1.0, M.clothA, 0.145, 0.70);
+    roundTable(B, M, 0.400, 0, 0.220, 0.95);
+
     // 입구 화분 · 문 앞 매트
     pottedPlant(B, M, -0.30, zf - 0.02, 1.0);
     pottedPlant(B, M, 0.30, zf - 0.03, 0.85);
@@ -2601,204 +2883,53 @@
   }
 
   /* =====================================================================
-     2. 분식 · 식당
+     4. 양식 · 브런치 (2층)
      ===================================================================== */
-  function buildRestaurant() {
-    var B = new Builder('restaurant', '식당');
+  function buildBrunch2F() {
+    var B = new Builder('brunch2f', '브런치');
     var M = {
-      wall: pastel('#F7C6B0', ROUGH.wall),
-      wall2: pastel('#F2B096', ROUGH.wall),
-      trim: pastel('#EFC9B6', ROUGH.trim),
-      base: pastel('#E9C3AE', ROUGH.trim),
-      roof: pastel('#F0CBB8', ROUGH.roof),
-      clothA: pastel('#F09A80', ROUGH.cloth),
-      clothB: pastel('#FDEDE1', ROUGH.cloth),
-      frame: pastel('#F6E0D0', ROUGH.trim),
-      glass: pastel('#DCEBE8', ROUGH.glass),
-      sign: pastel('#E4796E', ROUGH.sign),
-      cream: pastel('#FFF6EC', ROUGH.sign),
-      wood: pastel('#B8846A', ROUGH.wood),
-      metal: pastel('#D8CEC2', ROUGH.metal),
-      pot: pastel('#D59A7C', ROUGH.trim),
-      green: pastel('#B3CFA9', ROUGH.green)
-    };
-
-    var W = 0.72, D = 0.64, WALL = 1.08;
-    var zf = D / 2;
-    var baseY = 0.045;
-    var topY = baseY + WALL;
-
-    B.add(roundedBox(W + 0.06, baseY, D + 0.06, 0.016, 0.010), M.base, 'plinth', [0, baseY / 2, 0]);
-    B.add(roundedBox(W, WALL, D, 0.038, 0.015), M.wall, 'wall', [0, baseY + WALL / 2, 0]);
-    // 정면 모서리 기둥 (살구 톤)
-    [-1, 1].forEach(function (s, i) {
-      B.add(roundedBox(0.045, WALL - 0.02, 0.045, 0.012, 0.008), M.wall2,
-        'pilaster-' + i, [s * (W / 2 - 0.0225), baseY + (WALL - 0.02) / 2, zf - 0.018]);
-    });
-    B.add(roundedBox(W + 0.05, 0.05, D + 0.05, 0.014, 0.010), M.trim, 'cornice', [0, topY + 0.025, 0]);
-    B.add(roundedBox(W + 0.028, 0.036, D + 0.028, 0.014, 0.010), M.roof, 'roof-slab', [0, topY + 0.05 + 0.018, 0]);
-    ventPipe(B, M, -W / 2 + 0.10, topY + 0.08, -D / 2 + 0.11, 0.20);
-    waterTank(B, M, W / 2 - 0.14, topY + 0.068, -D / 2 + 0.15, 0.9);
-
-    // 정면 강조 간판 — 건물 폭을 거의 채우는 큰 판
-    var sy = topY - 0.165;
-    signBoard(B, M, { name: 'sign', x: 0, y: sy, z: zf + 0.005, w: 0.62, h: 0.19 });
-    // 간판 위 흰 글자(막대 3개) + 분식 그릇 엠블럼
-    B.add(roundedBox(0.16, 0.030, 0.022, 0.010, 0.006), M.cream, 'sign-bar-1', [-0.17, sy + 0.025, zf + 0.036]);
-    B.add(roundedBox(0.13, 0.030, 0.022, 0.010, 0.006), M.cream, 'sign-bar-2', [0.0, sy + 0.025, zf + 0.036]);
-    B.add(roundedBox(0.09, 0.030, 0.022, 0.010, 0.006), M.cream, 'sign-bar-3', [0.135, sy + 0.025, zf + 0.036]);
-    B.add(latheGeo(roundCylinderProfile(0.026, 0.017, 0.020, 0.004, 0.004, 2), 22), M.cream, 'sign-bowl',
-      [-0.17, sy - 0.032, zf + 0.036], [Math.PI, 0, 0]);
-    B.add(roundedBox(0.030, 0.010, 0.022, 0.004, 0.003), M.cream, 'sign-steam-1', [0.0, sy - 0.025, zf + 0.036]);
-    B.add(roundedBox(0.020, 0.010, 0.022, 0.004, 0.003), M.cream, 'sign-steam-2', [0.055, sy - 0.040, zf + 0.036]);
-
-    // 출입문 (가운데) + 좌우 창문 — v4: 문 0.64 · 창 0.42
-    doorUnit(B, M, { name: 'door', x: 0.0, y: baseY + 0.32, z: zf, w: 0.185, h: 0.64, handle2: true });
-    windowUnit(B, M, { name: 'win-l', x: -0.235, y: baseY + 0.44, z: zf, w: 0.16, h: 0.42, sill: true });
-    windowUnit(B, M, { name: 'win-r', x: 0.235, y: baseY + 0.44, z: zf, w: 0.16, h: 0.42, sill: true });
-
-    // 출입문 위 작은 차양
-    awningUnit(B, M, { name: 'awning', x: 0.0, y: topY - 0.36, z: zf, w: 0.30, depth: 0.10, tilt: 24, strips: 4 });
-
-    // 측면(+x) 작은 창
-    windowUnit(B, M, { name: 'side-win', x: W / 2 - 0.002, y: baseY + 0.46, z: -0.12, w: 0.15, h: 0.24, rotY: Math.PI / 2 });
-
-    // 입구 계단 · 문 앞 발판 · 화분
-    B.add(roundedBox(0.26, 0.036, 0.075, 0.012, 0.008), M.base, 'step', [0.0, 0.018, zf + 0.055]);
-    B.add(roundedBox(0.20, 0.012, 0.080, 0.010, 0.006), M.trim, 'door-mat', [0.0, 0.010, zf + 0.100]);
-    pottedPlant(B, M, -0.30, zf - 0.01, 1.0);
-    pottedPlant(B, M, 0.31, zf - 0.02, 0.9);
-
-    // 입구 옆 메뉴판 (A형 입간판)
-    B.add(roundedBox(0.13, 0.17, 0.016, 0.010, 0.006), M.wood, 'menu-board', [0.245, 0.115, zf + 0.098], [0.16, 0.22, 0]);
-    B.add(roundedBox(0.10, 0.13, 0.008, 0.008, 0.005), M.cream, 'menu-paper', [0.245, 0.115, zf + 0.109], [0.16, 0.22, 0]);
-    B.add(roundedBox(0.075, 0.012, 0.010, 0.005, 0.004), M.sign, 'menu-line-1', [0.245, 0.155, zf + 0.116], [0.16, 0.22, 0]);
-    B.add(roundedBox(0.055, 0.012, 0.010, 0.005, 0.004), M.sign, 'menu-line-2', [0.247, 0.125, zf + 0.116], [0.16, 0.22, 0]);
-    B.add(roundedBox(0.065, 0.012, 0.010, 0.005, 0.004), M.sign, 'menu-line-3', [0.249, 0.095, zf + 0.116], [0.16, 0.22, 0]);
-
-    return B.root;
-  }
-
-  /* =====================================================================
-     3. 편의점 · 마트
-     ===================================================================== */
-  function buildMart() {
-    var B = new Builder('mart', '마트');
-    var M = {
-      wall: pastel('#CFE8DA', ROUGH.wall),
-      wall2: pastel('#BADCCB', ROUGH.wall),
-      band: pastel('#9ACFE2', ROUGH.wall),
-      trim: pastel('#EFF9F4', ROUGH.trim),
-      base: pastel('#C6E1D4', ROUGH.trim),
-      roof: pastel('#E1F0E9', ROUGH.roof),
-      clothA: pastel('#9BD0BF', ROUGH.cloth),
-      clothB: pastel('#F8FCFA', ROUGH.cloth),
-      frame: pastel('#F4FBF8', ROUGH.trim),
-      glass: pastel('#D6EBEE', ROUGH.glass),
-      sign: pastel('#86C6DC', ROUGH.sign),
-      cream: pastel('#FFFFFF', ROUGH.sign),
-      accent: pastel('#7FB9CE', ROUGH.sign),
-      wood: pastel('#B89078', ROUGH.wood),
-      metal: pastel('#D6DEDA', ROUGH.metal),
-      pot: pastel('#CFA184', ROUGH.trim),
-      green: pastel('#AFCEA6', ROUGH.green)
-    };
-
-    var W = 0.76, D = 0.62, WALL = 1.06;
-    var zf = D / 2;
-    var baseY = 0.045;
-    var topY = baseY + WALL;
-
-    B.add(roundedBox(W + 0.06, baseY, D + 0.06, 0.016, 0.010), M.base, 'plinth', [0, baseY / 2, 0]);
-    B.add(roundedBox(W, WALL, D, 0.034, 0.014), M.wall, 'wall', [0, baseY + WALL / 2, 0]);
-    // 민트/스카이블루 포인트 띠 — 벽을 감싸는 띠 (상단)
-    B.add(roundedBox(W + 0.014, 0.062, D + 0.014, 0.012, 0.008), M.band, 'accent-band', [0, topY - 0.198, 0]);
-    B.add(roundedBox(W + 0.010, 0.016, D + 0.010, 0.008, 0.006), M.trim, 'band-line', [0, topY - 0.238, 0]);
-    // 쇼윈도 위 가로 트랜섬 띠
-    B.add(roundedBox(0.62, 0.024, 0.03, 0.008, 0.006), M.wall2, 'transom', [-0.06, topY - 0.33, zf + 0.004]);
-    B.add(roundedBox(W + 0.05, 0.045, D + 0.05, 0.014, 0.010), M.trim, 'cornice', [0, topY + 0.022, 0]);
-    B.add(roundedBox(W + 0.026, 0.032, D + 0.026, 0.012, 0.010), M.roof, 'roof-slab', [0, topY + 0.045 + 0.016, 0]);
-    acUnit(B, M, -0.20, topY + 0.078, -0.10, 1.0, -0.4);
-    acUnit(B, M, 0.10, topY + 0.078, -0.14, 0.8, 0.9);
-    ventPipe(B, M, W / 2 - 0.10, topY + 0.075, -D / 2 + 0.10, 0.13);
-
-    // 가로형 간판 (정면 상단, 건물 폭 전체)
-    B.add(roundedBox(W + 0.018, 0.135, 0.032, 0.012, 0.008), M.sign, 'sign', [0, topY - 0.062, zf + 0.018]);
-    B.add(roundedBox(0.075, 0.055, 0.020, 0.012, 0.008), M.cream, 'sign-logo', [-0.245, topY - 0.062, zf + 0.040]);
-    B.add(roundedBox(0.150, 0.026, 0.020, 0.010, 0.006), M.cream, 'sign-bar-1', [0.02, topY - 0.043, zf + 0.040]);
-    B.add(roundedBox(0.110, 0.026, 0.020, 0.010, 0.006), M.cream, 'sign-bar-2', [0.0, topY - 0.081, zf + 0.040]);
-    B.add(roundedBox(0.050, 0.026, 0.020, 0.010, 0.006), M.trim, 'sign-bar-3', [0.175, topY - 0.081, zf + 0.040]);
-
-    // 쇼윈도 진열창 (정면 왼쪽, 넓게) + 진열 띠 — v4: 창 0.58
-    windowUnit(B, M, { name: 'display', x: -0.135, y: baseY + 0.40, z: zf, w: 0.40, h: 0.58, mullions: 1, sill: true });
-    B.add(roundedBox(0.36, 0.022, 0.016, 0.006, 0.004), M.cream, 'shelf-1', [-0.135, baseY + 0.30, zf + 0.043]);
-    B.add(roundedBox(0.36, 0.022, 0.016, 0.006, 0.004), M.cream, 'shelf-2', [-0.135, baseY + 0.44, zf + 0.043]);
-    [-0.245, -0.195, -0.145, -0.095, -0.045].forEach(function (x, i) {
-      B.add(roundedBox(0.026, 0.045, 0.014, 0.006, 0.004), i % 2 ? M.accent : M.sign,
-        'goods-' + i, [x, baseY + 0.337, zf + 0.047]);
-    });
-
-    // 출입문 (오른쪽, 자동문) + 입구 계단 — v4: 문 0.66
-    doorUnit(B, M, { name: 'door', x: 0.245, y: baseY + 0.33, z: zf, w: 0.185, h: 0.66 });
-    B.add(roundedBox(0.24, 0.034, 0.085, 0.012, 0.008), M.base, 'step-1', [0.245, 0.017, zf + 0.055]);
-    B.add(roundedBox(0.21, 0.024, 0.055, 0.010, 0.007), M.trim, 'step-2', [0.245, 0.046, zf + 0.100]);
-
-    // 쇼윈도 앞 작은 어닝 + 화분
-    awningUnit(B, M, { name: 'awning', x: -0.135, y: topY - 0.36, z: zf, w: 0.40, depth: 0.10, tilt: 22, strips: 6 });
-    // 측면(+x) 작은 창
-    windowUnit(B, M, { name: 'side-win', x: W / 2 - 0.002, y: baseY + 0.46, z: -0.10, w: 0.17, h: 0.26, rotY: Math.PI / 2 });
-    pottedPlant(B, M, -0.33, zf - 0.03, 0.9);
-
-    return B.root;
-  }
-
-  /* =====================================================================
-     4. 2층 근린상가
-     ===================================================================== */
-  function buildCommercial2F() {
-    var B = new Builder('commercial2f', '2층 상가');
-    var M = {
-      wall1: pastel('#F6E3D2', ROUGH.wall),
-      wall2: pastel('#E4DCF1', ROUGH.wall),
-      trim: pastel('#EFE6F6', ROUGH.trim),
-      base: pastel('#E3D3C2', ROUGH.trim),
-      roof: pastel('#DCD4EC', ROUGH.roof),
-      clothA: pastel('#BFB0DC', ROUGH.cloth),
-      clothB: pastel('#FBF6F2', ROUGH.cloth),
-      frame: pastel('#F4ECF8', ROUGH.trim),
-      glass: pastel('#DBE6EF', ROUGH.glass),
-      sign: pastel('#B3A4D2', ROUGH.sign),
-      cream: pastel('#FDF8F2', ROUGH.sign),
+      wall1: pastel('#E8BCA2', ROUGH.wall),
+      brick: pastel('#D9AC8E', ROUGH.trim),
+      wall2: pastel('#F5E7D4', ROUGH.wall),
+      trim: pastel('#FBF1E6', ROUGH.trim),
+      base: pastel('#E2D3C2', ROUGH.trim),
+      roof: pastel('#EFE4D5', ROUGH.roof),
+      clothA: pastel('#A8C3A6', ROUGH.cloth),
+      clothB: pastel('#FBF6EC', ROUGH.cloth),
+      frame: pastel('#F8EEE1', ROUGH.trim),
+      glass: pastel('#D9E6EC', ROUGH.glass),
+      sign: pastel('#8FA98D', ROUGH.sign),
+      cream: pastel('#FEFAF3', ROUGH.sign),
       wood: pastel('#B98F73', ROUGH.wood),
       metal: pastel('#D5CFC8', ROUGH.metal),
       pot: pastel('#D2A183', ROUGH.trim),
       green: pastel('#AFCDA7', ROUGH.green)
     };
 
-    var W = 0.78, D = 0.66;
-    var H1 = 1.28, BAND = 0.07, H2 = 0.66;
+    var W = 0.84, D = 0.68;
+    var H1 = 1.26, BAND = 0.07, H2 = 0.68;
     var zf = D / 2;
     var baseY = 0.05;
-    var y1Top = baseY + H1;               // 1층 벽 상단
-    var y2Bot = y1Top + BAND;             // 2층 벽 하단
-    var y2Top = y2Bot + H2;               // 2층 벽 상단
-    var PARA = 0.10;                      // 옥상 난간 높이 (v4: 2층 상가 전체 7.0~7.5 유닛에 맞춤)
+    var y1Top = baseY + H1;
+    var y2Bot = y1Top + BAND;
+    var y2Top = y2Bot + H2;
+    var PARA = 0.10;
 
     B.add(roundedBox(W + 0.05, baseY, D + 0.04, 0.016, 0.010), M.base, 'plinth', [0, baseY / 2, 0]);
-    // 1층 벽
+    // 1층 벽돌 벽 + 줄눈 띠
     B.add(roundedBox(W, H1, D, 0.038, 0.015), M.wall1, 'wall-1f', [0, baseY + H1 / 2, 0]);
-    // 층간 띠 (바닥판)
+    [0.24, 0.44, 0.64, 0.84, 1.04].forEach(function (yy, i) {
+      B.add(roundedBox(W - 0.02, 0.014, 0.026, 0.005, 0.004), M.brick, 'brick-line-' + i, [0, baseY + yy, zf - 0.002]);
+    });
+    // 층간 띠 + 2층 벽
     B.add(roundedBox(W + 0.03, BAND, D + 0.03, 0.012, 0.009), M.trim, 'floor-band', [0, y1Top + BAND / 2, 0]);
-    // 2층 벽
     B.add(roundedBox(W - 0.02, H2, D - 0.02, 0.036, 0.014), M.wall2, 'wall-2f', [0, y2Bot + H2 / 2, 0]);
-    // 2층 하단 몰딩
     B.add(roundedBox(W - 0.006, 0.026, D - 0.006, 0.010, 0.007), M.trim, '2f-molding', [0, y2Bot + 0.026, 0]);
 
     // 옥상 처마 + 난간
     B.add(roundedBox(W + 0.03, 0.05, D + 0.03, 0.014, 0.010), M.trim, 'cornice', [0, y2Top + 0.025, 0]);
     B.add(roundedBox(W - 0.06, 0.028, D - 0.06, 0.012, 0.008), M.roof, 'roof-slab', [0, y2Top + 0.056, 0]);
     var paraY = y2Top + 0.05;
-    // 옥상 난간 (앞·뒤·좌·우) — 위가 열린 테두리
     B.add(roundedBox(W + 0.032, PARA, 0.030, 0.012, 0.009), M.trim, 'parapet-front', [0, paraY + PARA / 2, zf + 0.006]);
     B.add(roundedBox(W + 0.032, PARA, 0.030, 0.012, 0.009), M.trim, 'parapet-back', [0, paraY + PARA / 2, -zf - 0.006]);
     [-1, 1].forEach(function (s, i) {
@@ -2806,50 +2937,193 @@
         'parapet-side-' + i, [s * (W / 2 - 0.001), paraY + PARA / 2, 0]);
     });
     B.add(roundedBox(W + 0.010, 0.020, 0.046, 0.008, 0.006), M.roof, 'parapet-cap', [0, paraY + PARA, zf + 0.006]);
-    // 난간 위 작은 조명 기둥 2개
-    [-1, 1].forEach(function (s, i) {
-      B.add(cylinderGeo(0.016, 0.052, 0.006), M.trim, 'parapet-post-' + i, [s * (W / 2 - 0.05), paraY + PARA, zf - 0.03]);
-      B.add(new THREE.SphereGeometry(0.020, 16, 12), M.sign, 'parapet-lamp-' + i, [s * (W / 2 - 0.05), paraY + PARA + 0.062, zf - 0.03]);
-    });
-    acUnit(B, M, -0.16, paraY + 0.055, -0.20, 0.95, 0.25);
-    waterTank(B, M, 0.20, paraY + 0.055, -0.18, 0.85);
+    acUnit(B, M, 0.20, paraY + 0.055, -0.20, 0.9, 0.4);
+    ventPipe(B, M, -W / 2 + 0.14, paraY + 0.11, -D / 2 + 0.12, 0.09);
 
-    // ---- 1층: 매장 ----
-    // 쇼윈도 (왼쪽) + 출입문 (오른쪽) — v4: 문 0.66 · 창 0.54
-    windowUnit(B, M, { name: 'shop-win', x: -0.145, y: baseY + 0.40, z: zf, w: 0.34, h: 0.54, mullions: 1, sill: true });
-    B.add(roundedBox(0.30, 0.020, 0.016, 0.006, 0.004), M.cream, 'shop-shelf', [-0.145, baseY + 0.34, zf + 0.043]);
-    doorUnit(B, M, { name: 'shop-door', x: 0.175, y: baseY + 0.33, z: zf, w: 0.175, h: 0.66 });
-    // 1층 어닝 (줄무늬)
-    var sy1 = y1Top - 0.28;
-    awningUnit(B, M, { name: 'awning', x: -0.02, y: sy1 - 0.19, z: zf, w: 0.56, depth: 0.12, tilt: 21, strips: 8 });
-    // 1층 간판 (어닝 위)
-    signBoard(B, M, { name: 'sign-1f', x: 0.0, y: sy1, z: zf, w: 0.56, h: 0.10 });
-    B.add(roundedBox(0.12, 0.024, 0.020, 0.008, 0.006), M.cream, 'sign-bar-1', [-0.10, sy1, zf + 0.033]);
-    B.add(roundedBox(0.075, 0.024, 0.020, 0.008, 0.006), M.cream, 'sign-bar-2', [0.055, sy1, zf + 0.033]);
-    B.add(cylinderGeo(0.027, 0.020, 0.006), M.cream, 'sign-dot', [0.185, sy1, zf + 0.033], [Math.PI / 2, 0, 0]);
-    // 쇼윈도 위 트랜섬
-    B.add(roundedBox(0.60, 0.022, 0.03, 0.008, 0.006), M.trim, 'transom-1f', [-0.02, sy1 - 0.31, zf + 0.004]);
+    // ---- 1층: 어닝 쇼윈도 + 출입문 ----
+    windowUnit(B, M, { name: 'shop-win', x: -0.15, y: baseY + 0.42, z: zf, w: 0.36, h: 0.50, mullions: 1, sill: true });
+    doorUnit(B, M, { name: 'shop-door', x: 0.185, y: baseY + 0.33, z: zf, w: 0.175, h: 0.66 });
+    var sy1 = y1Top - 0.285;
+    awningUnit(B, M, { name: 'awning', x: -0.02, y: sy1 - 0.185, z: zf, w: 0.58, depth: 0.12, tilt: 21, strips: 8 });
+    signBoard(B, M, { name: 'sign-1f', x: 0.0, y: sy1, z: zf, w: 0.58, h: 0.10 });
+    B.add(roundedBox(0.135, 0.024, 0.020, 0.008, 0.006), M.cream, 'sign-bar-1', [-0.105, sy1, zf + 0.033]);
+    B.add(roundedBox(0.080, 0.024, 0.020, 0.008, 0.006), M.cream, 'sign-bar-2', [0.070, sy1, zf + 0.033]);
+    B.add(cylinderGeo(0.026, 0.020, 0.006), M.cream, 'sign-dot', [0.195, sy1, zf + 0.033], [Math.PI / 2, 0, 0]);
 
-    // ---- 2층: 창문 3개 ----
-    [-0.22, 0.0, 0.22].forEach(function (x, i) {
-      windowUnit(B, M, { name: 'up-win-' + i, x: x, y: y2Bot + 0.33, z: zf - 0.01, w: 0.145, h: 0.34, sill: true });
-    });
-    // 2층 창 아래 화단 띠
-    B.add(roundedBox(0.70, 0.026, 0.055, 0.010, 0.007), M.roof, '2f-sill-band', [0, y2Bot + 0.13, zf + 0.004]);
-    // 2층 측면 창 (+x 벽면, 바깥을 향해 회전)
-    windowUnit(B, M, {
-      name: 'side-win', x: (W - 0.02) / 2, y: y2Bot + 0.33, z: 0.02,
-      w: 0.15, h: 0.26, rotY: Math.PI / 2
-    });
-    // 2층 모서리 세로 간판
-    B.add(roundedBox(0.062, 0.34, 0.075, 0.012, 0.008), M.sign, 'v-sign', [-W / 2 + 0.045, y2Bot + 0.34, zf - 0.02]);
-    B.add(roundedBox(0.046, 0.075, 0.082, 0.010, 0.006), M.cream, 'v-sign-plate1', [-W / 2 + 0.045, y2Bot + 0.42, zf - 0.02]);
-    B.add(roundedBox(0.046, 0.065, 0.082, 0.010, 0.006), M.cream, 'v-sign-plate2', [-W / 2 + 0.045, y2Bot + 0.26, zf - 0.02]);
+    // ---- 2층: 대형 창 + 테라스 난간 ----
+    windowUnit(B, M, { name: 'up-win-main', x: 0.09, y: y2Bot + 0.37, z: zf - 0.01, w: 0.36, h: 0.40, mullions: 2, sill: true });
+    windowUnit(B, M, { name: 'up-win-side', x: -0.29, y: y2Bot + 0.37, z: zf - 0.01, w: 0.12, h: 0.34, sill: true });
+    // 테라스 바닥 + 난간 (2층 왼쪽 앞)
+    B.add(roundedBox(0.26, 0.028, 0.090, 0.008, 0.006), M.trim, 'terrace-deck', [-0.245, y2Bot + 0.014, zf + 0.022]);
+    railing(B, M, { name: 'terrace', x: -0.245, y: y2Bot + 0.028, z: zf + 0.055, w: 0.24, h: 0.16, balusters: 5 });
+    pottedPlant(B, M, -0.345, zf - 0.02, 0.85);
+
+    // 측면 원형 돌출 간판 (+x)
+    B.add(horizontalCylinderGeo(0.008, 0.085, 0.004), M.metal, 'round-sign-arm', [W / 2 + 0.045, y2Bot + 0.44, 0.02]);
+    B.add(roundedBox(0.022, 0.030, 0.022, 0.006, 0.004), M.metal, 'round-sign-hook', [W / 2 + 0.070, y2Bot + 0.425, 0.02]);
+    var disc = B.add(cylinderGeo(0.085, 0.024, 0.006), M.sign, 'round-sign', [W / 2 + 0.082, y2Bot + 0.345, 0.02], [0, 0, Math.PI / 2]);
+    disc.userData.role = 'round-sign';
+    B.add(cylinderGeo(0.055, 0.028, 0.006), M.cream, 'round-sign-face', [W / 2 + 0.082, y2Bot + 0.345, 0.02], [0, 0, Math.PI / 2]);
 
     // 입구 계단 · 화분
-    B.add(roundedBox(0.24, 0.032, 0.07, 0.012, 0.008), M.base, 'step', [0.175, 0.016, zf + 0.05]);
-    pottedPlant(B, M, -0.34, zf - 0.02, 0.95);
+    B.add(roundedBox(0.24, 0.032, 0.07, 0.012, 0.008), M.base, 'step', [0.185, 0.016, zf + 0.05]);
     pottedPlant(B, M, 0.34, zf - 0.02, 0.95);
+
+    return B.root;
+  }
+
+  /* =====================================================================
+     5. 고기 · 이자카야 (2층)
+     ===================================================================== */
+  function buildGrill2F() {
+    var B = new Builder('grill2f', '고기');
+    var M = {
+      wall1: pastel('#8E6749', ROUGH.wall),
+      wood: pastel('#7A5539', ROUGH.wood),
+      wood2: pastel('#5F4130', ROUGH.wood),
+      wall2: pastel('#E9A46B', ROUGH.wall),
+      trim: pastel('#C79A72', ROUGH.trim),
+      base: pastel('#C9B7A2', ROUGH.trim),
+      roof: pastel('#E3C3A4', ROUGH.roof),
+      clothA: pastel('#D8553F', ROUGH.cloth),
+      clothB: pastel('#F8E7D6', ROUGH.cloth),
+      frame: pastel('#F2DFC8', ROUGH.trim),
+      glass: pastel('#F7CF9E', ROUGH.glass),
+      glassCool: pastel('#E9DCC8', ROUGH.glass),
+      sign: pastel('#C9553C', ROUGH.sign),
+      cream: pastel('#FFF3E2', ROUGH.sign),
+      metal: pastel('#C9C2B8', ROUGH.metal),
+      pipe: pastel('#8A837B', ROUGH.metal),
+      pot: pastel('#C99B79', ROUGH.trim),
+      green: pastel('#A9C79C', ROUGH.green),
+      lantern: pastel('#F6A85C', ROUGH.sign),
+      noren: pastel('#4E5B6B', ROUGH.cloth)
+    };
+
+    var W = 0.82, D = 0.68;
+    var H1 = 1.22, BAND = 0.06, H2 = 0.66;
+    var zf = D / 2;
+    var baseY = 0.05;
+    var y1Top = baseY + H1;
+    var y2Bot = y1Top + BAND;
+    var y2Top = y2Bot + H2;
+
+    B.add(roundedBox(W + 0.05, baseY, D + 0.04, 0.016, 0.010), M.base, 'plinth', [0, baseY / 2, 0]);
+    // 1층 다크우드 벽 + 세로 목재 띠
+    B.add(roundedBox(W, H1, D, 0.038, 0.015), M.wall1, 'wall-1f', [0, baseY + H1 / 2, 0]);
+    [-0.30, -0.10, 0.10, 0.30].forEach(function (x, i) {
+      B.add(roundedBox(0.024, H1 - 0.02, 0.024, 0.008, 0.006), M.wood, 'wood-post-' + i, [x, baseY + (H1 - 0.02) / 2, zf - 0.012]);
+    });
+    B.add(roundedBox(W + 0.03, BAND, D + 0.03, 0.012, 0.009), M.wood2, 'floor-band', [0, y1Top + BAND / 2, 0]);
+    // 2층 웜오렌지 벽
+    B.add(roundedBox(W - 0.02, H2, D - 0.02, 0.036, 0.014), M.wall2, 'wall-2f', [0, y2Bot + H2 / 2, 0]);
+    B.add(roundedBox(W + 0.03, 0.05, D + 0.03, 0.014, 0.010), M.trim, 'cornice', [0, y2Top + 0.025, 0]);
+    B.add(roundedBox(W - 0.05, 0.030, D - 0.05, 0.012, 0.008), M.roof, 'roof-slab', [0, y2Top + 0.056, 0]);
+
+    // ---- 1층: 카운터 창 + 노렌 출입문 + 간판 ----
+    windowUnit(B, M, { name: 'counter-win', x: -0.17, y: baseY + 0.46, z: zf, w: 0.34, h: 0.36, mullions: 1, glass: M.glass, bar: 0.014 });
+    B.add(roundedBox(0.38, 0.022, 0.07, 0.010, 0.007), M.wood, 'counter-shelf', [-0.17, baseY + 0.262, zf + 0.036]);
+    doorUnit(B, M, { name: 'door', x: 0.205, y: baseY + 0.33, z: zf, w: 0.17, h: 0.64, glass: M.glassCool });
+    noren(B, M, { name: 'noren', x: 0.205, y: baseY + 0.725, z: zf + 0.044, w: 0.22, h: 0.13, strips: 3, mat: M.noren });
+    signBoard(B, M, { name: 'sign-1f', x: 0.0, y: y1Top - 0.115, z: zf, w: 0.56, h: 0.105, mat: M.wood2 });
+    B.add(roundedBox(0.15, 0.022, 0.020, 0.008, 0.006), M.cream, 'sign-bar-1', [-0.10, y1Top - 0.118, zf + 0.033]);
+    B.add(roundedBox(0.09, 0.022, 0.020, 0.008, 0.006), M.cream, 'sign-bar-2', [0.075, y1Top - 0.118, zf + 0.033]);
+
+    // 처마 등불 3개 (2층 바닥 띠 아래)
+    [-0.26, 0.0, 0.26].forEach(function (x, i) {
+      lantern(B, M, x, y1Top + 0.02, zf + 0.058, 1.15);
+    });
+
+    // ---- 2층: 창 2개 + 세로 간판 ----
+    windowUnit(B, M, { name: 'up-win-l', x: -0.17, y: y2Bot + 0.34, z: zf - 0.01, w: 0.20, h: 0.30, mullions: 1, sill: true, glass: M.glass });
+    windowUnit(B, M, { name: 'up-win-r', x: 0.17, y: y2Bot + 0.34, z: zf - 0.01, w: 0.20, h: 0.30, mullions: 1, sill: true, glass: M.glass });
+    B.add(roundedBox(0.062, 0.36, 0.05, 0.012, 0.008), M.sign, 'v-sign', [W / 2 - 0.055, y2Bot + 0.34, zf + 0.032]);
+    B.add(roundedBox(0.040, 0.070, 0.020, 0.008, 0.006), M.cream, 'v-sign-plate-1', [W / 2 - 0.055, y2Bot + 0.42, zf + 0.064]);
+    B.add(roundedBox(0.040, 0.060, 0.020, 0.008, 0.006), M.cream, 'v-sign-plate-2', [W / 2 - 0.055, y2Bot + 0.28, zf + 0.064]);
+
+    // 연통(굴뚝) — 건물 뒤 오른쪽에서 지붕 위까지
+    chimney(B, M, W / 2 - 0.09, 0, -D / 2 + 0.10, 2.30, 0.042);
+    chimney(B, M, -W / 2 + 0.10, 0, -D / 2 + 0.09, 2.02, 0.030);
+
+    // 입구 단 · 화분
+    B.add(roundedBox(0.24, 0.032, 0.07, 0.012, 0.008), M.base, 'step', [0.205, 0.016, zf + 0.05]);
+    pottedPlant(B, M, -0.34, zf - 0.02, 0.9);
+    pottedPlant(B, M, 0.34, zf - 0.02, 0.9);
+
+    return B.root;
+  }
+
+  /* =====================================================================
+     6. 루프탑 식당 (2층)
+     ===================================================================== */
+  function buildRooftop2F() {
+    var B = new Builder('rooftop2f', '루프탑');
+    var M = {
+      wall1: pastel('#CFE7DC', ROUGH.wall),
+      wall2: pastel('#E4F2EA', ROUGH.wall),
+      deck: pastel('#F7F2E7', ROUGH.trim),
+      trim: pastel('#FBFDFB', ROUGH.trim),
+      base: pastel('#DCE7E0', ROUGH.trim),
+      roof: pastel('#F2F7F2', ROUGH.roof),
+      clothA: pastel('#8FC7B1', ROUGH.cloth),
+      clothB: pastel('#FCFDFB', ROUGH.cloth),
+      frame: pastel('#F6FBF8', ROUGH.trim),
+      glass: pastel('#D8EAE6', ROUGH.glass),
+      sign: pastel('#6FAF97', ROUGH.sign),
+      cream: pastel('#FFFFFF', ROUGH.sign),
+      wood: pastel('#BE9778', ROUGH.wood),
+      wood2: pastel('#A98163', ROUGH.wood),
+      metal: pastel('#D6DEDA', ROUGH.metal),
+      pot: pastel('#CFA184', ROUGH.trim),
+      green: pastel('#AFCEA6', ROUGH.green)
+    };
+
+    var W = 0.82, D = 0.66;
+    var H1 = 1.20, BAND = 0.06, H2 = 0.64;
+    var zf = D / 2;
+    var baseY = 0.05;
+    var y1Top = baseY + H1;
+    var y2Bot = y1Top + BAND;
+    var y2Top = y2Bot + H2;
+
+    B.add(roundedBox(W + 0.05, baseY, D + 0.04, 0.016, 0.010), M.base, 'plinth', [0, baseY / 2, 0]);
+    B.add(roundedBox(W, H1, D, 0.038, 0.015), M.wall1, 'wall-1f', [0, baseY + H1 / 2, 0]);
+    B.add(roundedBox(W + 0.03, BAND, D + 0.03, 0.012, 0.009), M.trim, 'floor-band', [0, y1Top + BAND / 2, 0]);
+    B.add(roundedBox(W - 0.02, H2, D - 0.02, 0.036, 0.014), M.wall2, 'wall-2f', [0, y2Bot + H2 / 2, 0]);
+
+    // 옥상 바닥판 + 낮은 난간
+    B.add(roundedBox(W + 0.04, 0.05, D + 0.04, 0.014, 0.010), M.trim, 'roof-cornice', [0, y2Top + 0.025, 0]);
+    var deckY = y2Top + 0.05;
+    B.add(roundedBox(W - 0.04, 0.026, D - 0.04, 0.010, 0.007), M.deck, 'roof-deck', [0, deckY + 0.013, 0]);
+    var deckTop = deckY + 0.026;
+    railing(B, M, { name: 'roof-rail-f', x: 0, y: deckTop, z: zf - 0.02, w: W - 0.06, h: 0.085, balusters: 7 });
+    railing(B, M, { name: 'roof-rail-l', x: -W / 2 + 0.03, y: deckTop, z: 0, w: 0.42, h: 0.085, balusters: 4, rotY: Math.PI / 2 });
+
+    // 옥상 파라솔 + 테이블 + 화분
+    parasol(B, M, -0.10, deckTop, -0.12, 1.0, M.clothA, 0.135, 0.29);
+    roundTable(B, M, -0.10, deckTop, -0.12, 0.9);
+    pottedPlant(B, M, 0.28, -0.18, 0.8);
+
+    // ---- 1층: 어닝 쇼윈도 + 출입문 ----
+    windowUnit(B, M, { name: 'shop-win', x: -0.13, y: baseY + 0.40, z: zf, w: 0.38, h: 0.48, mullions: 1, sill: true });
+    B.add(roundedBox(0.34, 0.020, 0.016, 0.006, 0.004), M.cream, 'shop-shelf', [-0.13, baseY + 0.32, zf + 0.043]);
+    doorUnit(B, M, { name: 'shop-door', x: 0.215, y: baseY + 0.33, z: zf, w: 0.175, h: 0.66 });
+    awningUnit(B, M, { name: 'awning', x: -0.11, y: y1Top - 0.335, z: zf, w: 0.36, depth: 0.12, tilt: 22, strips: 6 });
+    signBoard(B, M, { name: 'sign-1f', x: -0.10, y: y1Top - 0.105, z: zf, w: 0.50, h: 0.11 });
+    B.add(roundedBox(0.13, 0.024, 0.020, 0.008, 0.006), M.cream, 'sign-bar-1', [-0.16, y1Top - 0.108, zf + 0.033]);
+    B.add(roundedBox(0.085, 0.024, 0.020, 0.008, 0.006), M.cream, 'sign-bar-2', [0.02, y1Top - 0.108, zf + 0.033]);
+    B.add(roundedBox(0.045, 0.024, 0.020, 0.008, 0.006), M.cream, 'sign-bar-3', [0.135, y1Top - 0.108, zf + 0.033]);
+
+    // ---- 2층: 큰 창 2개 ----
+    windowUnit(B, M, { name: 'up-win-l', x: -0.19, y: y2Bot + 0.32, z: zf - 0.01, w: 0.22, h: 0.32, mullions: 1, sill: true });
+    windowUnit(B, M, { name: 'up-win-r', x: 0.19, y: y2Bot + 0.32, z: zf - 0.01, w: 0.22, h: 0.32, mullions: 1, sill: true });
+    B.add(roundedBox(W - 0.10, 0.022, 0.05, 0.008, 0.006), M.trim, '2f-sill-band', [0, y2Bot + 0.11, zf + 0.004]);
+
+    // 출입 단 · 매트 · 화분
+    B.add(roundedBox(0.24, 0.032, 0.07, 0.012, 0.008), M.base, 'step', [0.215, 0.016, zf + 0.05]);
+    B.add(roundedBox(0.18, 0.010, 0.075, 0.008, 0.005), M.trim, 'door-mat', [0.215, 0.008, zf + 0.095]);
+    pottedPlant(B, M, -0.335, zf - 0.02, 0.95);
+    ventPipe(B, M, W / 2 - 0.12, deckTop, -D / 2 + 0.12, 0.07);
 
     return B.root;
   }
@@ -2858,20 +3132,38 @@
      생성 · 공개
      ===================================================================== */
   var TYPES = [
-    { id: 'cafe', label: '식당1', full: '식당1 · 카페형', build: buildCafe },
-    { id: 'restaurant', label: '식당2', full: '식당2 · 분식형', build: buildRestaurant },
-    { id: 'mart', label: '식당3', full: '식당3 · 마트형', build: buildMart },
-    { id: 'commercial2f', label: '식당4', full: '식당4 · 2층 식당', build: buildCommercial2F }
+    { id: 'korean1f', label: '한식', full: '한식 · 밥집', build: buildKorean1F },
+    { id: 'bistro1f', label: '분식', full: '분식 · 면집', build: buildBistro1F },
+    { id: 'cafe1f', label: '카페', full: '카페 · 디저트', build: buildCafe1F },
+    { id: 'brunch2f', label: '브런치', full: '양식 · 브런치', build: buildBrunch2F },
+    { id: 'grill2f', label: '고기', full: '고기 · 이자카야', build: buildGrill2F },
+    { id: 'rooftop2f', label: '루프탑', full: '루프탑 식당', build: buildRooftop2F }
   ];
+
+  /* 2026-12-11 이전 앱·지도 저장값의 건물 키 → 새 6종 */
+  var ALIASES = {
+    restaurant: 'korean1f',
+    cafe: 'cafe1f',
+    mart: 'bistro1f',
+    commercial2f: 'rooftop2f'
+  };
 
   var BY_ID = {};
   TYPES.forEach(function (t) { BY_ID[t.id] = t; });
 
+  /** 구버전 키를 새 6종 키로 정규화 (모르는 값은 null) */
+  function normalizeType(type) {
+    if (typeof type !== 'string') return null;
+    if (BY_ID[type]) return type;
+    var mapped = ALIASES[type];
+    return mapped && BY_ID[mapped] ? mapped : null;
+  }
+
   function create(type) {
-    var def = BY_ID[type];
+    var def = BY_ID[normalizeType(type)];
     if (!def) return null;
     var root = def.build();
-    root.scale.setScalar(SCALE);   // v4: 상가 4종 일괄 확대 (캐릭터 3.40 은 그대로)
+    root.scale.setScalar(SCALE);   // 일괄 확대 (캐릭터 3.40 은 그대로)
     root.userData.scale = SCALE;
     root.updateMatrixWorld(true);
     var box = new THREE.Box3().setFromObject(root);
@@ -2886,9 +3178,11 @@
   }
 
   global.PastelBuildings = {
-    version: '1.0',
+    version: '2.0',
     types: TYPES.map(function (t) { return { id: t.id, label: t.label, full: t.full }; }),
     ids: TYPES.map(function (t) { return t.id; }),
+    aliases: ALIASES,
+    normalizeType: normalizeType,
     roughnessRange: [0.80, 0.86],
     create: create
   };
@@ -3409,17 +3703,19 @@
       <span class="panel-count"><b id="ro-buildings">0</b> 채</span>
     </div>
     <div class="seg tools" role="group" aria-label="음식점 배치 도구">
-      <button type="button" data-tool="cafe" class="on" aria-pressed="true"><span class="dot" style="background:#F2B49F"></span>식당1</button>
-      <button type="button" data-tool="restaurant" aria-pressed="false"><span class="dot" style="background:#E4796E"></span>식당2</button>
-      <button type="button" data-tool="mart" aria-pressed="false"><span class="dot" style="background:#8DC8DC"></span>식당3</button>
-      <button type="button" data-tool="commercial2f" aria-pressed="false"><span class="dot" style="background:#B3A4D2"></span>식당4</button>
+      <button type="button" data-tool="korean1f" class="on" aria-pressed="true"><span class="dot" style="background:#B06C3E"></span>한식</button>
+      <button type="button" data-tool="bistro1f" aria-pressed="false"><span class="dot" style="background:#E4705F"></span>분식</button>
+      <button type="button" data-tool="cafe1f" aria-pressed="false"><span class="dot" style="background:#F2B49F"></span>카페</button>
+      <button type="button" data-tool="brunch2f" aria-pressed="false"><span class="dot" style="background:#8FA98D"></span>브런치</button>
+      <button type="button" data-tool="grill2f" aria-pressed="false"><span class="dot" style="background:#C9553C"></span>고기</button>
+      <button type="button" data-tool="rooftop2f" aria-pressed="false"><span class="dot" style="background:#6FAF97"></span>루프탑</button>
       <button type="button" data-tool="erase" aria-pressed="false">삭제</button>
     </div>
     <div class="btn-row">
       <button type="button" id="btn-clear" class="reset clear">전체 비우기</button>
       <button type="button" id="btn-reset" class="reset">시점 초기화</button>
     </div>
-    <p class="status idle" id="ro-status">식당1 배치 모드 · 타일을 클릭하세요</p>
+    <p class="status idle" id="ro-status">한식 배치 모드 · 타일을 클릭하세요</p>
     <p class="hint">타일 클릭 → 건물 설명 입력 · 설명은 건물 위 라벨로 표시<br>같은 식당 다시 클릭 → 설명 수정<br>드래그 회전 · 휠 줌 · 우클릭 이동</p>
   </div>
 </div>
@@ -4090,7 +4386,9 @@ NS.createEngine = function (ctx) {
 
   function placeBuilding(q, r, type, label) {
     if (!Buildings) return { ok: false, reason: 'no_buildings_module' };
-    if (Buildings.ids.indexOf(type) < 0) return { ok: false, reason: 'unknown_type', type: type };
+    // 구버전 키(restaurant/cafe/mart/commercial2f)는 새 6종으로 정규화
+    if (Buildings.normalizeType) type = Buildings.normalizeType(type);
+    if (!type || Buildings.ids.indexOf(type) < 0) return { ok: false, reason: 'unknown_type', type: type };
     var t = board.get(q, r);
     if (!t) return { ok: false, reason: 'no_tile', q: q, r: r };
     if (q === 0 && r === 0) {
@@ -4458,9 +4756,9 @@ NS.createEngine = function (ctx) {
   function cancelLabelEditor() { return commitLabelEditor(false); }
 
   /* =====================================================================
-     배치 도구 (식당1~식당4 · 삭제) — 선택 모드 없음, 기본은 식당1
+     배치 도구 (식당 6종 · 삭제) — 선택 모드 없음, 기본은 한식(korean1f)
      ===================================================================== */
-  var DEFAULT_TOOL = 'cafe';                 // = 식당1
+  var DEFAULT_TOOL = 'korean1f';             // = 한식 · 밥집
   var START_TOOL = ('tool' in initialState) ? initialState.tool : DEFAULT_TOOL;
   var tool = START_TOOL === null
     ? { mode: 'none', type: null }
@@ -4495,9 +4793,9 @@ NS.createEngine = function (ctx) {
     } else if (id === 'place') {
       tool.mode = 'place';
       tool.type = type || tool.type || DEFAULT_TOOL;
-    } else if (Buildings && Buildings.ids.indexOf(id) >= 0) {
+    } else if (Buildings && Buildings.normalizeType && Buildings.normalizeType(id)) {
       tool.mode = 'place';
-      tool.type = id;
+      tool.type = Buildings.normalizeType(id);
     } else {
       return { mode: tool.mode, type: tool.type };
     }
@@ -4902,10 +5200,12 @@ NS.createEngine = function (ctx) {
     }
     if (ev.key === 'r' || ev.key === 'R') resetView();
     if (ev.key === 'e' || ev.key === 'E') setTool('erase');
-    if (ev.key === '1') setTool('cafe');
-    if (ev.key === '2') setTool('restaurant');
-    if (ev.key === '3') setTool('mart');
-    if (ev.key === '4') setTool('commercial2f');
+    if (ev.key === '1') setTool('korean1f');
+    if (ev.key === '2') setTool('bistro1f');
+    if (ev.key === '3') setTool('cafe1f');
+    if (ev.key === '4') setTool('brunch2f');
+    if (ev.key === '5') setTool('grill2f');
+    if (ev.key === '6') setTool('rooftop2f');
   });
 
   /* ---- HUD ------------------------------------------------------------ */
@@ -5357,12 +5657,12 @@ NS.createEngine = function (ctx) {
 
   var VERSION = '1.0';
   var RADII = [3, 5, 7];
-  var TYPES = ['cafe', 'restaurant', 'mart', 'commercial2f'];
+  var TYPES = ['korean1f', 'bistro1f', 'cafe1f', 'brunch2f', 'grill2f', 'rooftop2f'];
 
   var DEFAULTS = {
     radius: 5,
     gender: 'male',
-    tool: 'cafe',
+    tool: 'korean1f',
     showHud: true,
     useBuiltInModal: true,
     initialState: null,
@@ -5378,7 +5678,13 @@ NS.createEngine = function (ctx) {
     if (t === null || t === 'none') return null;      // 선택 모드 (배치/삭제 없음)
     if (t === 'erase') return 'erase';
     if (TYPES.indexOf(t) >= 0) return t;
-    return 'cafe';
+    // 구버전 키(restaurant/cafe/mart/commercial2f)는 새 6종으로
+    var alias = NS.PastelBuildings && NS.PastelBuildings.normalizeType;
+    if (alias) {
+      var mapped = NS.PastelBuildings.normalizeType(t);
+      if (mapped) return mapped;
+    }
+    return 'korean1f';
   }
 
   function normOptions(o) {
@@ -5390,7 +5696,7 @@ NS.createEngine = function (ctx) {
     var r = Number(out.radius);
     out.radius = (r >= 1 && r <= 12) ? Math.round(r) : 5;
     out.gender = out.gender === 'female' ? 'female' : 'male';
-    out.tool = ('tool' in o) ? normTool(o.tool) : 'cafe';
+    out.tool = ('tool' in o) ? normTool(o.tool) : 'korean1f';
     out.showHud = out.showHud !== false;
     out.useBuiltInModal = out.useBuiltInModal !== false;
     return out;
@@ -5593,7 +5899,7 @@ NS.createEngine = function (ctx) {
     o.radius = r === null ? 5 : Number(r);
     o.gender = el.getAttribute('gender') === 'female' ? 'female' : 'male';
     var t = el.getAttribute('tool');
-    o.tool = t === null ? 'cafe' : (t === 'none' || t === 'erase' || TYPES.indexOf(t) >= 0 ? t : 'cafe');
+    o.tool = t === null ? 'korean1f' : normTool(t);
     o.showHud = attrBool(el, 'show-hud', true);
     o.useBuiltInModal = attrBool(el, 'use-built-in-modal', true);
     if (extra) {

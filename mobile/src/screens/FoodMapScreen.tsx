@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
+  ImageSourcePropType,
   Platform,
   Pressable,
   ScrollView,
@@ -99,12 +101,58 @@ function loadPastelHexMap(): Promise<PastelHexMapGlobal> {
 
 const EMPTY_MAP: FoodMapState = { version: 1, radius: 5, gender: 'male', places: [] };
 
-const BUILDING_TYPES: { id: FoodMapBuildingType; label: string }[] = [
-  { id: 'restaurant', label: '식당' },
-  { id: 'cafe', label: '카페' },
-  { id: 'mart', label: '마트' },
-  { id: 'commercial2f', label: '2층 가게' },
+/** 건물 모양 6종 — 지도 모듈의 3D 건물을 그대로 렌더링한 썸네일 (assets/buildings) */
+const BUILDING_TYPES: {
+  id: FoodMapBuildingType;
+  label: string;
+  hint: string;
+  image: ImageSourcePropType;
+}[] = [
+  {
+    id: 'korean1f',
+    label: '한식',
+    hint: '1층 · 기와',
+    image: require('../../assets/buildings/korean1f.png'),
+  },
+  {
+    id: 'bistro1f',
+    label: '분식',
+    hint: '1층 · 천막',
+    image: require('../../assets/buildings/bistro1f.png'),
+  },
+  {
+    id: 'cafe1f',
+    label: '카페',
+    hint: '1층 · 파라솔',
+    image: require('../../assets/buildings/cafe1f.png'),
+  },
+  {
+    id: 'brunch2f',
+    label: '브런치',
+    hint: '2층 · 테라스',
+    image: require('../../assets/buildings/brunch2f.png'),
+  },
+  {
+    id: 'grill2f',
+    label: '고기',
+    hint: '2층 · 연통',
+    image: require('../../assets/buildings/grill2f.png'),
+  },
+  {
+    id: 'rooftop2f',
+    label: '루프탑',
+    hint: '2층 · 옥상',
+    image: require('../../assets/buildings/rooftop2f.png'),
+  },
 ];
+
+/** 예전 저장값(4종) → 새 6종 (지도 모듈도 같은 규칙으로 정규화해요) */
+const LEGACY_BUILDING_TYPES: Record<string, FoodMapBuildingType> = {
+  restaurant: 'korean1f',
+  cafe: 'cafe1f',
+  mart: 'bistro1f',
+  commercial2f: 'rooftop2f',
+};
 
 const RADIUS_OPTS: { value: number; label: string }[] = [
   { value: 3, label: '좁게 37' },
@@ -114,10 +162,12 @@ const RADIUS_OPTS: { value: number; label: string }[] = [
 
 /** 지도 건물 색 점 (모듈의 파스텔 팔레트와 같은 톤) */
 const TYPE_DOT: Record<FoodMapBuildingType, string> = {
-  cafe: '#f2b49f',
-  restaurant: '#e4796e',
-  mart: '#8dc8dc',
-  commercial2f: '#b3a4d2',
+  korean1f: '#b06c3e',
+  bistro1f: '#e4705f',
+  cafe1f: '#f2b49f',
+  brunch2f: '#8fa98d',
+  grill2f: '#c9553c',
+  rooftop2f: '#6faf97',
 };
 
 interface EditorState {
@@ -139,8 +189,13 @@ function bubbleLabel(menu: string, placeName: string, note: string): string {
   return text.length > LABEL_MAX ? `${text.slice(0, LABEL_MAX - 1)}…` : text;
 }
 
-function isBuildingType(value: unknown): value is FoodMapBuildingType {
-  return typeof value === 'string' && BUILDING_TYPES.some((t) => t.id === value);
+function normalizeBuildingType(value: unknown): FoodMapBuildingType {
+  if (typeof value === 'string') {
+    if (BUILDING_TYPES.some((t) => t.id === value)) return value as FoodMapBuildingType;
+    const legacy = LEGACY_BUILDING_TYPES[value];
+    if (legacy) return legacy;
+  }
+  return 'korean1f';
 }
 
 function toModuleState(state: FoodMapState) {
@@ -174,7 +229,7 @@ function mergeFromModule(exported: MapExportState | null, prevPlaces: FoodMapPla
     places.push({
       q: b.q,
       r: b.r,
-      type: isBuildingType(b.type) ? b.type : old?.type ?? 'restaurant',
+      type: b.type ? normalizeBuildingType(b.type) : old?.type ?? 'korean1f',
       menu: old?.menu ?? (label || '내 맛집'),
       placeName: old?.placeName ?? '',
       note: old?.note ?? '',
@@ -242,7 +297,7 @@ export function FoodMapScreen({ onBack, onToast }: Props) {
         mode: 'new',
         q: detail.q,
         r: detail.r,
-        type: isBuildingType(buildingType) ? buildingType : 'restaurant',
+        type: normalizeBuildingType(buildingType),
         menu: '',
         placeName: '',
         note: '',
@@ -523,22 +578,39 @@ export function FoodMapScreen({ onBack, onToast }: Props) {
       {editor ? (
         <View style={styles.overlay}>
           <View style={styles.sheet}>
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <Text style={styles.sheetTitle}>
               {editor.mode === 'new' ? '맛집 등록' : '맛집 수정'}
             </Text>
             <Text style={styles.sheetSub}>타일 ({editor.q}, {editor.r})</Text>
 
             <Text style={styles.fieldLabel}>건물 모양</Text>
-            <View style={styles.typeRow}>
-              {BUILDING_TYPES.map((t) => (
-                <Chip
-                  key={t.id}
-                  small
-                  label={t.label}
-                  active={editor.type === t.id}
-                  onPress={() => setEditor({ ...editor, type: t.id })}
-                />
-              ))}
+            <View style={styles.typeGrid}>
+              {BUILDING_TYPES.map((t) => {
+                const active = editor.type === t.id;
+                return (
+                  <Pressable
+                    key={t.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={`${t.label} 건물 (${t.hint})`}
+                    onPress={() => setEditor({ ...editor, type: t.id })}
+                    style={({ pressed }) => [
+                      styles.typeCard,
+                      active && styles.typeCardActive,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <View style={[styles.typeThumbWrap, active && styles.typeThumbWrapActive]}>
+                      <Image source={t.image} style={styles.typeThumb} resizeMode="contain" />
+                    </View>
+                    <Text style={[styles.typeCardLabel, active && styles.typeCardLabelActive]}>
+                      {t.label}
+                    </Text>
+                    <Text style={styles.typeCardHint}>{t.hint}</Text>
+                  </Pressable>
+                );
+              })}
             </View>
 
             <Text style={styles.fieldLabel}>메뉴 (필수)</Text>
@@ -600,6 +672,7 @@ export function FoodMapScreen({ onBack, onToast }: Props) {
                 style={styles.cancelBtn}
               />
             </View>
+            </ScrollView>
           </View>
         </View>
       ) : null}
@@ -734,6 +807,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 20,
     padding: 18,
     paddingBottom: 22,
+    maxHeight: '92%',
   },
   listWrap: {
     flexShrink: 0,
@@ -814,10 +888,57 @@ const styles = StyleSheet.create({
     color: COLORS.mutedText,
     marginTop: 5,
   },
-  typeRow: {
+  typeGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
+  },
+  typeCard: {
+    width: '31.5%',
+    flexGrow: 1,
+    alignItems: 'center',
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+  },
+  typeCardActive: {
+    borderColor: COLORS.primary,
+    backgroundColor: '#eef4ff',
+  },
+  typeThumbWrap: {
+    width: '100%',
+    aspectRatio: 1,
+    borderRadius: 10,
+    backgroundColor: '#faf7f2',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  typeThumbWrapActive: {
+    backgroundColor: '#e4eefc',
+  },
+  typeThumb: {
+    width: '94%',
+    height: '94%',
+  },
+  typeCardLabel: {
+    marginTop: 4,
+    fontSize: 13,
+    fontFamily: FONTS.title,
+    fontWeight: '400',
+    color: COLORS.text,
+  },
+  typeCardLabelActive: {
+    color: COLORS.primary,
+  },
+  typeCardHint: {
+    fontSize: 10.5,
+    fontFamily: FONTS.body,
+    color: COLORS.mutedText,
+    marginTop: 1,
   },
   input: {
     borderWidth: 1,

@@ -54,8 +54,14 @@ export interface ShareCardParams {
   returnTo: 'home' | 'teamHome';
 }
 
-/** 나만의 맛집지도 — pastel-hex-map.js 지도에 놓는 건물 모양 4종 */
-export type FoodMapBuildingType = 'cafe' | 'restaurant' | 'mart' | 'commercial2f';
+/** 나만의 맛집지도 — pastel-hex-map.js 지도에 놓는 건물 모양 6종 (단층 3 + 2층 3) */
+export type FoodMapBuildingType =
+  | 'korean1f'
+  | 'bistro1f'
+  | 'cafe1f'
+  | 'brunch2f'
+  | 'grill2f'
+  | 'rooftop2f';
 
 export interface FoodMapPlace {
   /** 6각 타일 축 좌표 (q, r) */

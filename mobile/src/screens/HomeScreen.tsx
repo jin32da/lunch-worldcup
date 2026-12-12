@@ -1,6 +1,6 @@
 import React from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Chip, DashedButton, GhostButton, PrimaryButton, SlotButton } from '../components/Buttons';
+import { Chip, DashedButton, PrimaryButton, SlotButton } from '../components/Buttons';
 import { MOODS, WEATHER_OPTS } from '../data/menu';
 import { ctxLabel, isFriday, lateLunch } from '../logic/weather';
 import { COLORS, FONTS } from '../theme';
@@ -24,7 +24,6 @@ interface Props {
   onOpenTeam: () => void;
   onOpenSettings: () => void;
   onOpenTaste: () => void;
-  onOpenFoodMap: () => void;
   onUseMyLocation: () => void;
   locating: boolean;
 }
@@ -45,7 +44,6 @@ export function HomeScreen({
   onOpenTeam,
   onOpenSettings,
   onOpenTaste,
-  onOpenFoodMap,
   onUseMyLocation,
   locating,
 }: Props) {
@@ -149,7 +147,6 @@ export function HomeScreen({
         label={`📊 내 취향 보기${ratedCount ? ` (평가 ${ratedCount}개)` : ''}`}
         onPress={onOpenTaste}
       />
-      <GhostButton label="🗺️ 나만의 맛집지도" onPress={onOpenFoodMap} />
 
       <View style={styles.histWrap}>
         {recent.length > 0 ? (

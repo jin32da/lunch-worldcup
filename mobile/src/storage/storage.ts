@@ -115,7 +115,33 @@ export async function saveTeamMine(code: string): Promise<void> {
    나만의 맛집지도 — pastel-hex-map.js 의 반경·캐릭터·타일 배치를 그대로 저장
    (지도 모듈의 exportState() 형태에 가게 이름·한줄평을 더해 둡니다)
    ===================================================================== */
-const FOOD_MAP_TYPES: FoodMapBuildingType[] = ['cafe', 'restaurant', 'mart', 'commercial2f'];
+const FOOD_MAP_TYPES: FoodMapBuildingType[] = [
+  'korean1f',
+  'bistro1f',
+  'cafe1f',
+  'brunch2f',
+  'grill2f',
+  'rooftop2f',
+];
+
+/** 2026-12-12 이전 저장값의 건물 키(4종) → 새 6종 */
+const LEGACY_FOOD_MAP_TYPES: Record<string, FoodMapBuildingType> = {
+  restaurant: 'korean1f',
+  cafe: 'cafe1f',
+  mart: 'bistro1f',
+  commercial2f: 'rooftop2f',
+};
+
+function normalizeFoodMapType(value: unknown): FoodMapBuildingType {
+  if (typeof value === 'string') {
+    if (FOOD_MAP_TYPES.includes(value as FoodMapBuildingType)) {
+      return value as FoodMapBuildingType;
+    }
+    const legacy = LEGACY_FOOD_MAP_TYPES[value];
+    if (legacy) return legacy;
+  }
+  return 'korean1f';
+}
 
 /** 2026-12-11 이전 저장값(name·memo)을 함께 읽기 위한 형태 */
 type StoredFoodMapPlace = Partial<FoodMapPlace> & { name?: unknown; memo?: unknown };
@@ -138,9 +164,7 @@ export async function loadFoodMapState(): Promise<FoodMapState | null> {
       return {
         q: Math.round(p.q as number),
         r: Math.round(p.r as number),
-        type: FOOD_MAP_TYPES.includes(p.type as FoodMapBuildingType)
-          ? (p.type as FoodMapBuildingType)
-          : 'restaurant',
+        type: normalizeFoodMapType(p.type),
         menu: menu || legacyName || '내 맛집',
         placeName,
         note: note || legacyMemo,
