@@ -2889,7 +2889,7 @@
     var B = new Builder('brunch2f', '브런치');
     var M = {
       wall1: pastel('#E8BCA2', ROUGH.wall),
-      brick: pastel('#D9AC8E', ROUGH.trim),
+      brick: pastel('#CFA184', ROUGH.trim),
       wall2: pastel('#F5E7D4', ROUGH.wall),
       trim: pastel('#FBF1E6', ROUGH.trim),
       base: pastel('#E2D3C2', ROUGH.trim),
@@ -2918,8 +2918,15 @@
     B.add(roundedBox(W + 0.05, baseY, D + 0.04, 0.016, 0.010), M.base, 'plinth', [0, baseY / 2, 0]);
     // 1층 벽돌 벽 + 줄눈 띠
     B.add(roundedBox(W, H1, D, 0.038, 0.015), M.wall1, 'wall-1f', [0, baseY + H1 / 2, 0]);
-    [0.24, 0.44, 0.64, 0.84, 1.04].forEach(function (yy, i) {
-      B.add(roundedBox(W - 0.02, 0.014, 0.026, 0.005, 0.004), M.brick, 'brick-line-' + i, [0, baseY + yy, zf - 0.002]);
+    // 벽돌 줄눈 — 가로 코스 + 엇갈린 세로 줄 (1층 정면)
+    [0.22, 0.42, 0.62, 0.82, 1.02].forEach(function (yy, i) {
+      B.add(roundedBox(W - 0.02, 0.016, 0.028, 0.005, 0.004), M.brick, 'brick-line-' + i, [0, baseY + yy, zf - 0.002]);
+      var off = (i % 2) ? 0 : 0.085;
+      for (var k = 0; k < 4; k++) {
+        var bx = -W / 2 + 0.10 + off + k * 0.17;
+        if (bx > W / 2 - 0.06) continue;
+        B.add(roundedBox(0.014, 0.16, 0.026, 0.005, 0.004), M.brick, 'brick-joint-' + i + '-' + k, [bx, baseY + yy + 0.09, zf - 0.002]);
+      }
     });
     // 층간 띠 + 2층 벽
     B.add(roundedBox(W + 0.03, BAND, D + 0.03, 0.012, 0.009), M.trim, 'floor-band', [0, y1Top + BAND / 2, 0]);
