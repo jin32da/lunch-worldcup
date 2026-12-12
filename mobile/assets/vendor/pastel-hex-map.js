@@ -2165,23 +2165,32 @@
 /* =====================================================================
    buildings.js — 파스텔 미니어처 식당 6종 (단층 3 + 2층 3)
    ---------------------------------------------------------------------
-   단층 (높이 약 4.2~4.8 유닛)
-   · korean1f   한식·밥집   : 따뜻한 우드·크림 벽, 기와(힙) 지붕, 격자 창, 간판·입간판, 화분
-   · bistro1f   분식·면집   : 코랄·살구 외관, 붉은 줄무늬 천막, 노렌·등불, 오픈 카운터 창·의자
-   · cafe1f     카페·디저트 : 크림·피치 벽, 줄무늬 어닝, 통유리, 야외 원형 테이블·파라솔
+   목표: 글자 없이 이미지만 봐도 '식당·맛집'임이 읽히는 건물.
+         건물마다 지붕 위에 그 집의 음식을 그대로 조형한 입체 간판을 크게 얹는다.
 
-   2층 (높이 약 7.0~7.6 유닛)
-   · brunch2f   양식·브런치 : 벽돌·베이지 2층, 2층 테라스 난간, 대형 창, 측면 원형 돌출 간판
-   · grill2f    고기·이자카야: 다크우드·웜오렌지 2층, 연통(굴뚝), 처마 등불, 1·2층 창
-   · rooftop2f  루프탑 식당 : 민트·화이트 2층, 1층 어닝 쇼윈도, 옥상 파라솔·테이블
+   단층 (높이 약 4.6~5.0 유닛)
+   · korean1f   한식·국밥  : 기와 처마 + 격자 창, 지붕 위 뚝배기(찌개·두부·김)와 젓가락,
+                             장독대·A형 메뉴판·홍등
+   · bistro1f   분식·면집  : 붉은 줄무늬 어닝 + 노렌 + 오픈 카운터, 지붕 위
+                             라면 그릇(면·계란·파·젓가락), 홍등 2개와 스툴
+   · cafe1f     카페·베이커리: 통유리 쇼윈도 + 빵 진열, 지붕 위 커피잔(받침·손잡이·김),
+                             야외 원형 테이블·의자·파라솔
+
+   2층 (높이 약 7.1~7.8 유닛)
+   · brunch2f   양식·다이닝 : 벽돌 1층 + 2층 테라스(난간·테이블·의자), 지붕 위
+                             접시 + 교차 포크·나이프, 1층 야외 다이닝 테이블
+   · grill2f    고기·구이   : 다크우드 1층 + 앰버 2층, 지붕 위 배기 후드·덕트와 불판,
+                             세로 간판의 불꽃·꼬치, 처마 등불
+   · rooftop2f  루프탑·버거 : 민트 2층 + 옥상 다이닝(난간·파라솔·테이블·의자),
+                             옥상 위 대형 버거 조형 간판
 
    공통 규칙
    · 모든 상가는 로컬 설계 치수로 만든 뒤 root.scale = SCALE(3.2) 로 일괄 확대
-     → 1층 약 4.2~4.8, 2층 약 7.0~7.6 유닛 (캐릭터 3.40 의 2배 이상)
    · 건물 전체의 로컬 최저점 = y 0 → HEXMAP.addObject(q, r, obj) 로 타일 윗면에 정확히 접지
-   · 확대 후 최대 반경 약 1.8 유닛 이하 (타일 상면 반경 2.92 의 0.62 — 여유 있게 수용)
+   · 확대 후 최대 반경 2.0 유닛 이하 (타일 상면 반경 2.92 의 0.69, 이웃 타일 간격 5.20 에서 겹치지 않음)
    · 모서리는 전부 ExtrudeGeometry 베벨(roundedBox) 또는 라운딩 파츠(라테·구·토러스)
    · MeshStandardMaterial (metalness 0, roughness 0.80~0.86) · 전 파츠 castShadow/receiveShadow
+   · 창문은 따뜻한 불빛(emissive) 유리 — 멀리서도 '영업 중인 식당'으로 읽히게
    · 구버전 키(restaurant/cafe/mart/commercial2f)는 create() 에서 새 6종으로 정규화
    ===================================================================== */
 (function (global) {
@@ -2190,7 +2199,7 @@
   var TAU = Math.PI * 2;
   var D2R = Math.PI / 180;
 
-  /* v4: 상가 일괄 확대 배율 — 캐릭터(3.40)는 그대로 두고 건물만 키운다 */
+  /* 상가 일괄 확대 배율 — 캐릭터(3.40)는 그대로 두고 건물만 키운다 */
   var SCALE = 3.2;
 
   /* =====================================================================
@@ -2207,10 +2216,25 @@
     return m;
   }
 
+  /* 따뜻한 불빛이 새어 나오는 재질 — 창·등불용 (emissive) */
+  function lit(hex, emissive, intensity, roughness) {
+    var m = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(hex),
+      roughness: roughness == null ? 0.80 : roughness,
+      metalness: 0.0,
+      emissive: new THREE.Color(emissive || '#FFB45C'),
+      emissiveIntensity: intensity == null ? 0.26 : intensity,
+      flatShading: false
+    });
+    m.userData.baseColor = hex;
+    m.userData.lit = true;
+    return m;
+  }
+
   var ROUGH = { wall: 0.84, trim: 0.83, roof: 0.85, glass: 0.80, sign: 0.82, cloth: 0.86, green: 0.85, wood: 0.83, metal: 0.81 };
 
   /* =====================================================================
-     지오메트리 유틸 (character.js 와 같은 방식)
+     지오메트리 유틸
      ===================================================================== */
   function smoothNormals(geo, tol) {
     var src = geo.index ? geo.toNonIndexed() : geo;
@@ -2288,11 +2312,6 @@
     return beveledGeo(shape, w, h, d, b);
   }
 
-  /* 둥근 박스 — 바닥면이 y = 0 에 오도록 (접지용) */
-  function groundedBox(w, h, d, cornerR, bevel) {
-    return roundedBox(w, h, d, cornerR, bevel);
-  }
-
   function latheGeo(profile, seg) {
     var pts = profile.map(function (p) { return new THREE.Vector2(Math.max(0.0004, p[0]), p[1]); });
     var g = new THREE.LatheGeometry(pts, seg || 32);
@@ -2336,6 +2355,13 @@
       fillet == null ? Math.min(0.01, h * 0.3) : fillet, 3), 30);
   }
 
+  /* 중심 원점 · 축이 y 인 원통 (회전 배치용) */
+  function centeredCylinder(r, h, fillet) {
+    var g = cylinderGeo(r, h, fillet);
+    g.translate(0, -h / 2, 0);
+    return g;
+  }
+
   /* 가로로 눕힌 원통(파이프·손잡이) — 중심 원점, 축 = x */
   function horizontalCylinderGeo(r, len, fillet) {
     var g = cylinderGeo(r, len, fillet);
@@ -2344,20 +2370,42 @@
     return g;
   }
 
-  /* 기와 지붕(힙 지붕) — 바닥이 y=0, 꼭대기 y=h. 4면 원뿔대를 직사각형으로 늘린다.
-     topFrac = 꼭대기 평면의 크기 비율(0.4 → 지붕마루를 얹을 수 있는 납작한 상면) */
+  /* 기와 지붕(힙 지붕) — 바닥이 y=0, 꼭대기 y=h */
   function hipRoofGeo(w, d, h, topFrac) {
     var tf = topFrac == null ? 0.16 : topFrac;
     var g = new THREE.CylinderGeometry(tf, 1, 1, 4, 1);
     g.rotateY(Math.PI / 4);
     g.scale(w / (2 * Math.SQRT1_2), h, d / (2 * Math.SQRT1_2));
     g.translate(0, h / 2, 0);
-    // 기와면이 납작하게 뭉개지지 않도록 면별 노멀(플랫 셰이딩)
     var flat = g.toNonIndexed();
     flat.computeVertexNormals();
     g.dispose();
     flat.userData.geometryKind = 'CylinderGeometry(hip4,flat)';
     return flat;
+  }
+
+  /* 반구(돔) — 바닥이 y=0, 높이 h */
+  function domeGeo(r, h, seg) {
+    var g = new THREE.SphereGeometry(r, seg || 24, 12, 0, TAU, 0, Math.PI / 2);
+    g.scale(1, h / r, 1);
+    g.computeVertexNormals();
+    g.userData.geometryKind = 'SphereGeometry(half)';
+    return g;
+  }
+
+  /* 아치형 창 (바닥 y=0, 중심 x=0) */
+  function archGeo(w, h, d) {
+    var r = w / 2;
+    var s = new THREE.Shape();
+    s.moveTo(-r, 0);
+    s.lineTo(-r, h);
+    s.absarc(0, h, r, Math.PI, 0, true);
+    s.lineTo(r, 0);
+    s.closePath();
+    var g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 14 });
+    g.translate(0, 0, -d / 2);
+    g.computeVertexNormals();
+    return g;
   }
 
   /* =====================================================================
@@ -2366,11 +2414,11 @@
   function Builder(type, label) {
     this.root = new THREE.Group();
     this.root.name = 'building-' + type;
-    this.root.userData = { type: type, label: label, style: 'pastel-miniature-shop' };
+    this.root.userData = { type: type, label: label, style: 'pastel-miniature-restaurant' };
     this.parts = [];
   }
 
-  Builder.prototype.add = function (geo, mat, name, pos, rot) {
+  Builder.prototype.mesh = function (parent, geo, mat, name, pos, rot) {
     var m = new THREE.Mesh(geo, mat);
     m.name = name;
     m.userData.part = name;
@@ -2378,36 +2426,36 @@
     m.receiveShadow = true;
     if (pos) m.position.set(pos[0], pos[1], pos[2]);
     if (rot) m.rotation.set(rot[0] || 0, rot[1] || 0, rot[2] || 0);
-    this.root.add(m);
+    parent.add(m);
     this.parts.push(m);
     return m;
   };
 
-  /* =====================================================================
-     공용 파츠
-     ===================================================================== */
+  Builder.prototype.add = function (geo, mat, name, pos, rot) {
+    return this.mesh(this.root, geo, mat, name, pos, rot);
+  };
 
-  /* 벽면 파츠 묶음 — 로컬 +z 가 바깥을 향하도록 회전해 붙인다 (정면벽·측면벽 공용) */
-  function wallGroup(B, o) {
+  Builder.prototype.group = function (name, pos, rotY) {
     var g = new THREE.Group();
-    g.name = o.name + '-grp';
-    g.position.set(o.x, o.y, o.z);
-    g.rotation.y = o.rotY || 0;
-    B.root.add(g);
+    g.name = name;
+    if (pos) g.position.set(pos[0], pos[1], pos[2]);
+    g.rotation.y = rotY || 0;
+    this.root.add(g);
     return g;
-  }
+  };
 
-  function addTo(B, parent, geo, mat, name, pos) {
-    var m = new THREE.Mesh(geo, mat);
-    m.name = name;
-    m.userData.part = name;
-    m.castShadow = true;
-    m.receiveShadow = true;
-    m.position.set(pos[0], pos[1], pos[2]);
-    parent.add(m);
-    B.parts.push(m);
-    return m;
-  }
+  /* 부모 그룹 안에 만드는 하위 그룹 (좌표는 부모 기준) */
+  Builder.prototype.child = function (parent, name, pos) {
+    var g = new THREE.Group();
+    g.name = name;
+    if (pos) g.position.set(pos[0], pos[1], pos[2]);
+    parent.add(g);
+    return g;
+  };
+
+  /* =====================================================================
+     건물 공용 파츠
+     ===================================================================== */
 
   /* 창문: 유리 + 네 테두리 + 중간 기둥 (o.y 는 벽면 기준 중심 높이) */
   function windowUnit(B, M, o) {
@@ -2415,28 +2463,42 @@
     var bar = o.bar || 0.016;
     var glassMat = o.glass || M.glass;
     var frameMat = o.frame || M.frame;
-    var g = wallGroup(B, o);
-    addTo(B, g, roundedBox(w, h, 0.024, 0.006, 0.005), glassMat, o.name + '-glass', [0, 0, 0.012]);
+    var g = B.group(o.name + '-grp', [o.x, o.y, o.z], o.rotY || 0);
+    B.mesh(g, roundedBox(w, h, 0.024, 0.006, 0.005), glassMat, o.name + '-glass', [0, 0, 0.012]);
     var zf = 0.030;
-    addTo(B, g, roundedBox(w + bar * 2, bar, 0.02, 0.005, 0.004), frameMat, o.name + '-frame-t', [0, h / 2 + bar / 2, zf]);
-    addTo(B, g, roundedBox(w + bar * 2, bar, 0.02, 0.005, 0.004), frameMat, o.name + '-frame-b', [0, -h / 2 - bar / 2, zf]);
-    addTo(B, g, roundedBox(bar, h, 0.02, 0.005, 0.004), frameMat, o.name + '-frame-l', [-w / 2 - bar / 2, 0, zf]);
-    addTo(B, g, roundedBox(bar, h, 0.02, 0.005, 0.004), frameMat, o.name + '-frame-r', [w / 2 + bar / 2, 0, zf]);
+    B.mesh(g, roundedBox(w + bar * 2, bar, 0.02, 0.005, 0.004), frameMat, o.name + '-frame-t', [0, h / 2 + bar / 2, zf]);
+    B.mesh(g, roundedBox(w + bar * 2, bar, 0.02, 0.005, 0.004), frameMat, o.name + '-frame-b', [0, -h / 2 - bar / 2, zf]);
+    B.mesh(g, roundedBox(bar, h, 0.02, 0.005, 0.004), frameMat, o.name + '-frame-l', [-w / 2 - bar / 2, 0, zf]);
+    B.mesh(g, roundedBox(bar, h, 0.02, 0.005, 0.004), frameMat, o.name + '-frame-r', [w / 2 + bar / 2, 0, zf]);
     if (o.mullions) {
       for (var i = 1; i <= o.mullions; i++) {
         var mx = -w / 2 + (w / (o.mullions + 1)) * i;
-        addTo(B, g, roundedBox(bar * 0.8, h, 0.018, 0.004, 0.004), frameMat, o.name + '-mullion-' + i, [mx, 0, zf + 0.001]);
+        B.mesh(g, roundedBox(bar * 0.8, h, 0.018, 0.004, 0.004), frameMat, o.name + '-mullion-' + i, [mx, 0, zf + 0.001]);
       }
     }
     if (o.tracks) {
       for (var k = 1; k <= o.tracks; k++) {
         var ty = -h / 2 + (h / (o.tracks + 1)) * k;
-        addTo(B, g, roundedBox(w, bar * 0.8, 0.018, 0.004, 0.004), frameMat, o.name + '-track-' + k, [0, ty, zf + 0.001]);
+        B.mesh(g, roundedBox(w, bar * 0.8, 0.018, 0.004, 0.004), frameMat, o.name + '-track-' + k, [0, ty, zf + 0.001]);
       }
     }
     if (o.sill) {
-      addTo(B, g, roundedBox(w + 0.05, 0.022, 0.048, 0.008, 0.006), frameMat, o.name + '-sill', [0, -h / 2 - 0.03, 0.020]);
+      B.mesh(g, roundedBox(w + 0.05, 0.022, 0.048, 0.008, 0.006), frameMat, o.name + '-sill', [0, -h / 2 - 0.03, 0.020]);
     }
+    return g;
+  }
+
+  /* 아치형 큰 창 (2층 양식집) */
+  function archWindow(B, M, o) {
+    var w = o.w, h = o.h;
+    var g = B.group(o.name + '-grp', [o.x, o.y, o.z], o.rotY || 0);
+    var frameMat = o.frame || M.frame;
+    var glassMat = o.glass || M.glass;
+    B.mesh(g, archGeo(w + 0.034, h, 0.024), frameMat, o.name + '-frame', [0, 0, 0]);
+    B.mesh(g, archGeo(w, h, 0.022), glassMat, o.name + '-glass', [0, 0.017, 0.012]);
+    B.mesh(g, roundedBox(0.012, h * 0.86, 0.018, 0.004, 0.004), frameMat, o.name + '-mullion', [0, h * 0.45, 0.026]);
+    B.mesh(g, roundedBox(w * 0.92, 0.010, 0.016, 0.004, 0.003), frameMat, o.name + '-transom', [0, h * 0.80, 0.026]);
+    B.mesh(g, roundedBox(w + 0.06, 0.024, 0.05, 0.008, 0.006), frameMat, o.name + '-sill', [0, -0.012, 0.016]);
     return g;
   }
 
@@ -2446,18 +2508,21 @@
     var bar = 0.016;
     var glassMat = o.glass || M.glass;
     var frameMat = o.frame || M.frame;
-    var g = wallGroup(B, o);
-    addTo(B, g, roundedBox(w, h, 0.026, 0.008, 0.006), glassMat, o.name + '-glass', [0, 0, 0.013]);
+    var g = B.group(o.name + '-grp', [o.x, o.y, o.z], o.rotY || 0);
+    B.mesh(g, roundedBox(w, h, 0.026, 0.008, 0.006), glassMat, o.name + '-glass', [0, 0, 0.013]);
     var zf = 0.032;
-    addTo(B, g, roundedBox(w + bar * 2, bar, 0.022, 0.005, 0.004), frameMat, o.name + '-frame-t', [0, h / 2 + bar / 2, zf]);
-    addTo(B, g, roundedBox(w + bar * 2, bar, 0.022, 0.005, 0.004), frameMat, o.name + '-frame-b', [0, -h / 2 - bar / 2, zf]);
-    addTo(B, g, roundedBox(bar, h, 0.022, 0.005, 0.004), frameMat, o.name + '-frame-l', [-w / 2 - bar / 2, 0, zf]);
-    addTo(B, g, roundedBox(bar, h, 0.022, 0.005, 0.004), frameMat, o.name + '-frame-r', [w / 2 + bar / 2, 0, zf]);
-    addTo(B, g, horizontalCylinderGeo(0.009, 0.05, 0.004), M.metal, o.name + '-handle',
-      [w / 2 - 0.035, -0.02, zf + 0.012]);
+    B.mesh(g, roundedBox(w + bar * 2, bar, 0.022, 0.005, 0.004), frameMat, o.name + '-frame-t', [0, h / 2 + bar / 2, zf]);
+    B.mesh(g, roundedBox(w + bar * 2, bar, 0.022, 0.005, 0.004), frameMat, o.name + '-frame-b', [0, -h / 2 - bar / 2, zf]);
+    B.mesh(g, roundedBox(bar, h, 0.022, 0.005, 0.004), frameMat, o.name + '-frame-l', [-w / 2 - bar / 2, 0, zf]);
+    B.mesh(g, roundedBox(bar, h, 0.022, 0.005, 0.004), frameMat, o.name + '-frame-r', [w / 2 + bar / 2, 0, zf]);
+    if (o.split) {
+      B.mesh(g, roundedBox(bar * 0.7, h * 0.96, 0.018, 0.004, 0.004), frameMat, o.name + '-split', [0, 0, zf + 0.002]);
+    }
+    B.mesh(g, horizontalCylinderGeo(0.008, 0.045, 0.004), M.metal, o.name + '-handle',
+      [w / 2 - 0.032, -0.015, zf + 0.012]);
     if (o.handle2) {
-      addTo(B, g, horizontalCylinderGeo(0.009, 0.05, 0.004), M.metal, o.name + '-handle2',
-        [-w / 2 + 0.035, -0.02, zf + 0.012]);
+      B.mesh(g, horizontalCylinderGeo(0.008, 0.045, 0.004), M.metal, o.name + '-handle2',
+        [-w / 2 + 0.032, -0.015, zf + 0.012]);
     }
     return g;
   }
@@ -2471,29 +2536,22 @@
     var x0 = o.x, y0 = o.y, z0 = o.z;
     var clothA = o.clothA || M.clothA;
     var clothB = o.clothB || M.clothB;
-    var slope = new THREE.Group();
-    slope.name = o.name + '-slope';
-    slope.position.set(x0, y0, z0);
+    var slope = B.group(o.name + '-slope', [x0, y0, z0], 0);
     slope.rotation.x = tilt;
-    B.root.add(slope);
     for (var i = 0; i < n; i++) {
-      var m = new THREE.Mesh(roundedBox(sw * 0.99, 0.026, depth, 0.008, 0.008),
-        (i % 2 === 0) ? clothA : clothB);
-      m.name = o.name + '-strip-' + i;
-      m.castShadow = true;
-      m.receiveShadow = true;
-      m.position.set(-o.w / 2 + sw * (i + 0.5), 0, depth / 2);
-      slope.add(m);
-      B.parts.push(m);
+      var m = B.mesh(slope, roundedBox(sw * 0.99, 0.026, depth, 0.008, 0.008),
+        (i % 2 === 0) ? clothA : clothB, o.name + '-strip-' + i,
+        [-o.w / 2 + sw * (i + 0.5), 0, depth / 2]);
+      m.userData.role = 'awning';
     }
     // 앞단 커튼 — 기울기를 되돌려 수직으로 늘어뜨린다
     var frontY = y0 - Math.sin(tilt) * depth;
     var frontZ = z0 + Math.cos(tilt) * depth;
     for (var j = 0; j < n; j++) {
-      var v = B.add(roundedBox(sw * 0.94, 0.058, 0.022, 0.024, 0.008),
+      var v = B.add(roundedBox(sw * 0.94, 0.062, 0.022, 0.024, 0.008),
         (j % 2 === 0) ? clothA : clothB,
         o.name + '-valance-' + j,
-        [-o.w / 2 + sw * (j + 0.5) + x0, frontY - 0.030, frontZ + 0.004]);
+        [-o.w / 2 + sw * (j + 0.5) + x0, frontY - 0.032, frontZ + 0.004]);
       v.userData.role = 'valance';
     }
     // 어닝 지지대 2개
@@ -2504,51 +2562,22 @@
     return { slope: slope, frontY: frontY, frontZ: frontZ };
   }
 
-  /* 간판 판때기 + 장식 */
+  /* 벽에 붙는 간판 판때기 + 위 테두리 */
   function signBoard(B, M, o) {
     B.add(roundedBox(o.w, o.h, 0.028, 0.012, 0.008), o.mat || M.sign, o.name, [o.x, o.y, o.z + 0.016]);
-    // 살짝 튀어나온 테두리
     B.add(roundedBox(o.w + 0.02, 0.016, 0.034, 0.008, 0.006), M.trim, o.name + '-edge', [o.x, o.y + o.h / 2, o.z + 0.016]);
   }
 
-  /* 옥상 실외기 */
-  function acUnit(B, M, x, y, z, s, rot) {
-    s = s || 1;
-    B.add(roundedBox(0.10 * s, 0.062 * s, 0.075 * s, 0.014, 0.012), M.metal,
-      'roof-ac', [x, y + 0.031 * s, z], [0, rot || 0, 0]);
-    var fan = B.add(cylinderGeo(0.026 * s, 0.014 * s, 0.005), M.frame, 'roof-ac-fan',
-      [x, y + 0.031 * s, z + 0.040 * s], [Math.PI / 2, 0, 0]);
-    fan.userData.role = 'fan';
-  }
-
-  /* 급수탑 (옥상 물탱크) */
-  function waterTank(B, M, x, y, z, s) {
-    s = s || 1;
-    [-1, 1].forEach(function (k) {
-      B.add(roundedBox(0.012 * s, 0.045 * s, 0.012 * s, 0.004, 0.003), M.metal,
-        'tank-leg-' + k, [x + k * 0.032 * s, y + 0.022 * s, z]);
-    });
-    B.add(cylinderGeo(0.052 * s, 0.09 * s, 0.012), M.trim, 'roof-tank', [x, y + 0.045 * s, z]);
-    B.add(cylinderGeo(0.014 * s, 0.014 * s, 0.006), M.metal, 'roof-tank-cap', [x, y + 0.135 * s, z]);
-  }
-
-  /* 화분 + 덤불 */
-  function pottedPlant(B, M, x, z, s) {
-    s = s || 1;
-    B.add(latheGeo(roundCylinderProfile(0.046 * s, 0.034 * s, 0.062 * s, 0.008, 0.008, 2), 24),
-      M.pot, 'plant-pot', [x, 0, z]);
-    var baseY = 0.062 * s;
-    B.add(new THREE.SphereGeometry(0.052 * s, 18, 14), M.green, 'plant-leaf-0', [x, baseY + 0.042 * s, z]);
-    B.add(new THREE.SphereGeometry(0.040 * s, 16, 12), M.green, 'plant-leaf-1',
-      [x - 0.032 * s, baseY + 0.062 * s, z + 0.012 * s]);
-    B.add(new THREE.SphereGeometry(0.036 * s, 16, 12), M.green, 'plant-leaf-2',
-      [x + 0.030 * s, baseY + 0.068 * s, z - 0.010 * s]);
-  }
-
-  /* 환기 파이프 */
-  function ventPipe(B, M, x, y, z, h) {
-    B.add(cylinderGeo(0.022, h, 0.006), M.metal, 'vent-pipe', [x, y, z]);
-    B.add(cylinderGeo(0.034, 0.016, 0.005), M.metal, 'vent-cap', [x, y + h, z]);
+  /* 벽에 붙은 작은 메뉴판 (종이 + 나무 테두리) */
+  function menuBoard(B, M, o) {
+    var g = B.group(o.name + '-grp', [o.x, o.y, o.z], o.rotY || 0);
+    B.mesh(g, roundedBox(o.w, o.h, 0.020, 0.008, 0.006), M.wood, o.name + '-frame', [0, 0, 0.010]);
+    B.mesh(g, roundedBox(o.w - 0.026, o.h - 0.026, 0.012, 0.005, 0.004), M.paper, o.name + '-paper', [0, 0, 0.020]);
+    var lines = o.lines || 3;
+    for (var i = 0; i < lines; i++) {
+      B.mesh(g, roundedBox((o.w - 0.05) * (i === 0 ? 0.9 : 0.66), 0.009, 0.008, 0.003, 0.002),
+        o.ink || M.sign, o.name + '-line-' + i, [0, o.h * 0.22 - i * 0.030, 0.024]);
+    }
   }
 
   /* 노렌(가게 앞 천막 커튼) — 봉 + 늘어뜨린 천 조각 */
@@ -2576,17 +2605,44 @@
     return body;
   }
 
-  /* 야외 원형 테이블 + 의자 */
-  function roundTable(B, M, x, y, z, s) {
+  /* 화분 + 덤불 */
+  function pottedPlant(B, M, x, z, s) {
     s = s || 1;
-    B.add(cylinderGeo(0.086 * s, 0.018 * s, 0.006), M.wood, 'table-top', [x, y + 0.250 * s, z]);
-    B.add(cylinderGeo(0.011 * s, 0.238 * s, 0.003), M.metal, 'table-leg', [x, y, z]);
-    B.add(cylinderGeo(0.050 * s, 0.012 * s, 0.005), M.metal, 'table-foot', [x, y, z]);
-    [-1, 1].forEach(function (k, i) {
-      var sz = z + k * 0.175 * s;
-      B.add(cylinderGeo(0.044 * s, 0.024 * s, 0.007), M.wood2 || M.wood, 'stool-seat-' + i, [x, y + 0.155 * s, sz]);
-      B.add(cylinderGeo(0.011 * s, 0.145 * s, 0.004), M.metal, 'stool-leg-' + i, [x, y, sz]);
+    B.add(latheGeo(roundCylinderProfile(0.046 * s, 0.034 * s, 0.062 * s, 0.008, 0.008, 2), 24),
+      M.pot, 'plant-pot', [x, 0, z]);
+    var baseY = 0.062 * s;
+    B.add(new THREE.SphereGeometry(0.052 * s, 18, 14), M.green, 'plant-leaf-0', [x, baseY + 0.042 * s, z]);
+    B.add(new THREE.SphereGeometry(0.040 * s, 16, 12), M.green, 'plant-leaf-1',
+      [x - 0.032 * s, baseY + 0.062 * s, z + 0.012 * s]);
+    B.add(new THREE.SphereGeometry(0.036 * s, 16, 12), M.green, 'plant-leaf-2',
+      [x + 0.030 * s, baseY + 0.068 * s, z - 0.010 * s]);
+  }
+
+  /* 야외 의자 — 다리 4 + 등받이 (식당 테라스용) */
+  function chair(B, M, parent, o) {
+    var s = o.s || 1;
+    var g = B.group(o.name || 'chair', [o.x || 0, o.y || 0, o.z || 0], o.rotY || 0);
+    var seatY = 0.070 * s;
+    B.mesh(g, roundedBox(0.062 * s, 0.012 * s, 0.058 * s, 0.008, 0.005), o.mat || M.wood, 'chair-seat', [0, seatY, 0]);
+    [-1, 1].forEach(function (sx) {
+      [-1, 1].forEach(function (sz) {
+        B.mesh(g, roundedBox(0.008 * s, seatY, 0.008 * s, 0.003, 0.002), M.metal,
+          'chair-leg', [sx * 0.024 * s, seatY / 2, sz * 0.021 * s]);
+      });
     });
+    [-1, 1].forEach(function (sx) {
+      B.mesh(g, roundedBox(0.008 * s, 0.11 * s, 0.008 * s, 0.003, 0.002), M.metal,
+        'chair-back-post', [sx * 0.024 * s, seatY + 0.055 * s, -0.026 * s]);
+    });
+    B.mesh(g, roundedBox(0.058 * s, 0.034 * s, 0.010 * s, 0.008, 0.004), o.mat || M.wood,
+      'chair-back', [0, seatY + 0.088 * s, -0.026 * s]);
+    return g;
+  }
+
+  /* 접시 (음식 조형·테이블 위) */
+  function plate(B, M, parent, x, y, z, r, mat) {
+    B.mesh(parent, cylinderGeo(r, 0.008, 0.003), mat || M.plate, 'plate', [x, y, z]);
+    B.mesh(parent, new THREE.TorusGeometry(r * 0.96, r * 0.10, 8, 20), mat || M.plate, 'plate-rim', [x, y + 0.008, z], [Math.PI / 2, 0, 0]);
   }
 
   /* 파라솔 — 기둥 + 우산 천 + 꼭지 */
@@ -2596,12 +2652,10 @@
     var ph = (poleH == null ? 0.30 : poleH) * s;
     B.add(cylinderGeo(0.008 * s, ph, 0.002), M.metal, 'parasol-pole', [x, y, z]);
     var cy = ph - r * 0.5;
-    var canopy = B.add(new THREE.CylinderGeometry(0.008 * s, r, r * 1.25, 14, 1, true), mat || M.clothA,
-      'parasol-canopy', [x, y + cy - r * 0.2, z]);
+    var canopy = B.add(new THREE.CylinderGeometry(0.010 * s, r, r * 0.62, 18, 1, true), mat || M.clothA,
+      'parasol-canopy', [x, y + ph - r * 0.42, z]);
     canopy.userData.role = 'parasol';
-    // 우산 끝 장식 천(스캘럽 느낌) + 테두리
-    B.add(new THREE.TorusGeometry(r, 0.012 * s, 8, 26), M.clothB || M.trim, 'parasol-fringe', [x, y + cy - r * 0.8, z], [Math.PI / 2, 0, 0]);
-    B.add(new THREE.TorusGeometry(r * 0.55, 0.006 * s, 8, 20), M.trim, 'parasol-rim', [x, y + cy + r * 0.1, z], [Math.PI / 2, 0, 0]);
+    B.add(new THREE.TorusGeometry(r, 0.014 * s, 8, 28), M.clothB || M.trim, 'parasol-fringe', [x, y + ph - r * 0.72, z], [Math.PI / 2, 0, 0]);
     B.add(cylinderGeo(0.009 * s, 0.030 * s, 0.003), M.trim, 'parasol-tip', [x, y + ph + 0.012 * s, z]);
   }
 
@@ -2609,406 +2663,759 @@
   function railing(B, M, o) {
     var n = o.balusters || 6;
     var span = o.w;
-    var g = new THREE.Group();
-    g.name = o.name + '-grp';
-    g.position.set(o.x, o.y, o.z);
-    g.rotation.y = o.rotY || 0;
-    B.root.add(g);
-    addTo(B, g, roundedBox(span + 0.04, 0.018, 0.026, 0.008, 0.006), M.trim, o.name + '-rail-top', [0, o.h, 0]);
-    addTo(B, g, roundedBox(span + 0.04, 0.014, 0.022, 0.006, 0.005), M.trim, o.name + '-rail-bot', [0, 0.02, 0]);
+    var g = B.group(o.name + '-grp', [o.x, o.y, o.z], o.rotY || 0);
+    B.mesh(g, roundedBox(span + 0.04, 0.018, 0.026, 0.008, 0.006), M.trim, o.name + '-rail-top', [0, o.h, 0]);
+    B.mesh(g, roundedBox(span + 0.04, 0.014, 0.022, 0.006, 0.005), M.trim, o.name + '-rail-bot', [0, 0.02, 0]);
     for (var i = 0; i < n; i++) {
       var bx = -span / 2 + (span / (n - 1)) * i;
-      addTo(B, g, cylinderGeo(0.007, o.h, 0.002), M.trim, o.name + '-baluster-' + i, [bx, 0, 0]);
+      B.mesh(g, cylinderGeo(0.006, o.h, 0.002), M.trim, o.name + '-baluster-' + i, [bx, 0, 0]);
     }
   }
 
-  /* 굴뚝 / 연통 — 바닥 y0 부터 세우는 금속 파이프 + 캡 */
-  function chimney(B, M, x, y0, z, h, r) {
-    r = r || 0.045;
-    B.add(cylinderGeo(r, h, 0.006), M.pipe || M.metal, 'chimney-pipe', [x, y0, z]);
-    B.add(cylinderGeo(r * 1.55, 0.018, 0.006), M.pipe || M.metal, 'chimney-collar', [x, y0 + h - 0.16, z]);
-    B.add(cylinderGeo(r * 1.6, 0.020, 0.006), M.frame, 'chimney-cap', [x, y0 + h, z]);
-    // 연통 지지대
-    B.add(roundedBox(r * 2.2, 0.016, 0.03, 0.006, 0.004), M.pipe || M.metal, 'chimney-brace', [x, y0 + h - 0.30, z + r * 0.9]);
+  /* A형 입간판 (메뉴판) — 두 판이 위에서 만나고 바닥에 접지 */
+  function aFrameSign(B, M, o) {
+    var h = o.h || 0.165, w = o.w || 0.125;
+    var lean = (o.lean || 13) * D2R;
+    var g = B.group((o.name || 'a-frame') + '-grp', [o.x, 0.011, o.z], o.rotY || 0);
+    var cy = (h / 2) * Math.cos(lean);
+    var off = (h / 2) * Math.sin(lean);
+    B.mesh(g, roundedBox(w, h, 0.012, 0.010, 0.005), M.wood, 'aframe-panel-a', [0, cy, off], [-lean, 0, 0]);
+    B.mesh(g, roundedBox(w, h, 0.012, 0.010, 0.005), M.wood, 'aframe-panel-b', [0, cy, -off], [lean, 0, 0]);
+    B.mesh(g, roundedBox(w - 0.024, h - 0.030, 0.008, 0.006, 0.003), M.paper, 'aframe-paper-a', [0, cy + 0.002, off + 0.008], [-lean, 0, 0]);
+    B.mesh(g, roundedBox(w - 0.024, h - 0.030, 0.008, 0.006, 0.003), M.paper, 'aframe-paper-b', [0, cy + 0.002, -off - 0.008], [lean, 0, 0]);
+    for (var i = 0; i < 3; i++) {
+      B.mesh(g, roundedBox((w - 0.05) * (i === 0 ? 0.92 : 0.7), 0.011, 0.006, 0.003, 0.002), o.ink || M.sign,
+        'aframe-line-' + i, [0, cy + 0.030 - i * 0.030, off + 0.013], [-lean, 0, 0]);
+    }
+    B.mesh(g, roundedBox(w + 0.004, 0.016, 0.026, 0.006, 0.004), M.metal, 'aframe-hinge', [0, h * Math.cos(lean) - 0.004, 0]);
+    return g;
+  }
+
+  /* 장독 — 배가 부른 항아리 + 뚜껑 */
+  function jangdok(B, M, x, z, s) {
+    s = s || 1;
+    var prof = [[0, 0], [0.030 * s, 0], [0.040 * s, 0.014 * s], [0.046 * s, 0.042 * s],
+      [0.041 * s, 0.070 * s], [0.026 * s, 0.080 * s], [0.024 * s, 0.086 * s]];
+    B.add(latheGeo(prof, 26), M.jang || M.wood2, 'jangdok-body', [x, 0, z]);
+    B.add(cylinderGeo(0.030 * s, 0.012 * s, 0.004), M.jang2 || M.jang || M.wood2, 'jangdok-lid', [x, 0.086 * s, z]);
+  }
+
+  /* 김이 오르는 표현 — 위로 갈수록 작아지며 흔들리는 구 (겹쳐서 이어짐) */
+  function steam(B, M, x, y, z, s) {
+    s = s || 1;
+    var mat = M.steam || M.cream;
+    var spec = [[0.000, 0.004, 0.019], [0.014, 0.034, 0.016], [0.000, 0.064, 0.013], [-0.014, 0.092, 0.011]];
+    spec.forEach(function (p, i) {
+      var m = B.add(new THREE.SphereGeometry(p[2] * s, 12, 9), mat, 'steam-' + i,
+        [x + p[0] * s, y + p[1] * s, z]);
+      m.scale.set(0.70, 1.35, 0.70);
+      m.castShadow = false;
+      m.receiveShadow = false;
+      m.userData.role = 'steam';
+    });
+  }
+
+  /* 젓가락 한 쌍 — 접시/선반 위에서 교차 */
+  function chopsticks(B, M, o) {
+    var len = o.len || 0.19;
+    var mat = o.mat || M.wood2;
+    [-1, 1].forEach(function (s, i) {
+      B.add(centeredCylinder(o.r || 0.0065, len, 0.002), mat, (o.name || 'chopstick') + '-' + i,
+        [o.x + s * (o.spread || 0.008), o.y, o.z], [(o.tiltX || 0) * D2R, (o.rotY || 0) * D2R, s * (o.tiltZ == null ? 9 : o.tiltZ) * D2R]);
+    });
+  }
+
+  /* 그릇 위 내용물 — 국물 + 면(토러스 3겹) + 고명 */
+  function noodleFill(B, M, x, y, z, rTop, o) {
+    o = o || {};
+    var broth = B.add(cylinderGeo(rTop * 0.945, 0.012, 0.003), o.broth || M.broth, 'fill-broth', [x, y, z]);
+    broth.receiveShadow = false;
+    var noodle = o.noodle || M.noodle;
+    [0.74, 0.52, 0.28].forEach(function (k, i) {
+      var t = B.add(new THREE.TorusGeometry(rTop * k, rTop * 0.075, 8, 26), noodle, 'fill-noodle-' + i,
+        [x + (i % 2 ? 0.016 : -0.010), y + 0.013 + i * 0.006, z + (i === 2 ? 0.010 : 0)], [Math.PI / 2, 0, 0.2 * i - 0.2]);
+      t.castShadow = false;
+    });
+    B.add(cylinderGeo(rTop * 0.31, 0.014, 0.004), M.eggWhite || M.cream, 'fill-egg', [x + rTop * 0.44, y + 0.016, z + rTop * 0.32]);
+    B.add(cylinderGeo(rTop * 0.16, 0.012, 0.003), M.yolk || M.sign, 'fill-yolk', [x + rTop * 0.44, y + 0.026, z + rTop * 0.32]);
+    [[-0.30, -0.34], [0.10, -0.44], [-0.46, 0.18]].forEach(function (p, i) {
+      B.add(roundedBox(0.020, 0.009, 0.014, 0.003, 0.002), M.onion || M.green, 'fill-onion-' + i,
+        [x + rTop * p[0], y + 0.026, z + rTop * p[1]], [0, i * 0.7, 0]);
+    });
+    if (o.chop !== false) standChopsticks(B, M, { x: x + rTop * 0.26, y: y - 0.010, z: z + rTop * 0.12, len: rTop * 1.30, r: 0.013, spread: 0.24 });
+  }
+
+  /* 그릇에 꽂아 세운 젓가락 두 개 (V자) */
+  function standChopsticks(B, M, o) {
+    var len = o.len || 0.42;
+    [-1, 1].forEach(function (s, i) {
+      var m = B.add(centeredCylinder(o.r || 0.012, len, 0.002), o.mat || M.wood2,
+        (o.name || 'stand-chopstick') + '-' + i,
+        [o.x + s * (o.spread || 0.18) * 0.5, o.y + len * 0.42, o.z], [0, 0, s * (o.spread || 0.18)]);
+      m.userData.role = 'chopstick';
+    });
+  }
+
+  /* 아가리에 걸친 젓가락 두 개 (X자로 눕힌다) */
+  function layChopsticks(B, M, o) {
+    var len = o.len || 0.26;
+    var g0 = centeredCylinder(o.r || 0.009, len, 0.002);
+    g0.rotateZ(Math.PI / 2);          // 축을 x 로 눕힘
+    [-1, 1].forEach(function (s, i) {
+      B.add(g0, o.mat || M.wood2, (o.name || 'lay-chopstick') + '-' + i,
+        [o.x, o.y, o.z], [0, (o.yaw || 24) * D2R * (i === 0 ? 1 : -1), (o.slope || 0.08) * (i === 0 ? 1 : -1)]);
+    });
+  }
+
+  /* 뚝배기 찌개 — 새빨간 순두부찌개에 숟가락을 걸친 한식 조형 간판 */
+  function stewPot(B, M, o) {
+    var s = o.s || 1;
+    var r = 0.320 * s, h = 0.185 * s;
+    var base = o.y;
+    var prof = [[0, 0], [r * 0.54, 0], [r * 0.82, h * 0.34], [r, h * 0.92], [r, h],
+      [r * 0.90, h], [r * 0.88, h * 0.36], [0, h * 0.32]];
+    B.add(latheGeo(prof, 36), M.potBody, 'stewpot-body', [o.x, base, o.z]);
+    B.add(new THREE.TorusGeometry(r * 0.97, r * 0.055, 8, 30), M.potRim, 'stewpot-rim', [o.x, base + h, o.z], [Math.PI / 2, 0, 0]);
+    /* 찌개 국물 — 아가리 바로 아래까지 */
+    var stew = B.add(cylinderGeo(r * 0.90, 0.014, 0.003), M.stew, 'stew-surface', [o.x, base + h - 0.020, o.z]);
+    stew.receiveShadow = false;
+    /* 두부 · 파 · 고명 */
+    [[-0.42, -0.10, 0.4], [0.10, 0.40, -0.3], [0.40, -0.30, 0.8]].forEach(function (p, i) {
+      B.add(roundedBox(0.105 * s, 0.040 * s, 0.090 * s, 0.012, 0.008), M.tofu, 'stew-tofu-' + i,
+        [o.x + r * p[0], base + h - 0.006, o.z + r * p[1]], [0, p[2], 0]);
+    });
+    [[-0.10, 0.60], [0.55, 0.10], [-0.60, 0.22], [0.20, -0.55]].forEach(function (p, i) {
+      B.add(roundedBox(0.030 * s, 0.010 * s, 0.020 * s, 0.004, 0.003), M.onion, 'stew-onion-' + i,
+        [o.x + r * p[0], base + h - 0.004, o.z + r * p[1]], [0, i * 0.8, 0]);
+    });
+    /* 숟가락 — 아가리에 기대어 세움 (손잡이 + 타원 머리) */
+    var sp = B.group('spoon', [o.x + r * 0.56, base + h + 0.008 * s, o.z + r * 0.46], 0);
+    sp.rotation.set(0.36, -0.42, -0.78);
+    B.mesh(sp, centeredCylinder(0.011 * s, 0.290 * s, 0.004), M.spoon, 'spoon-handle', [0, 0.145 * s, 0]);
+    B.mesh(sp, latheGeo(roundCylinderProfile(0.070 * s, 0.052 * s, 0.020 * s, 0.010, 0.008, 3), 22), M.spoon, 'spoon-head', [0, 0.002 * s, 0]);
+    B.mesh(sp, new THREE.TorusGeometry(0.052 * s, 0.008 * s, 8, 18), M.cream, 'spoon-rim', [0, 0.020 * s, 0], [Math.PI / 2, 0, 0]);
+    /* 김 */
+    steam(B, M, o.x - 0.100 * s, base + h + 0.010 * s, o.z - 0.030 * s, s * 1.05);
+    steam(B, M, o.x + 0.055 * s, base + h + 0.005 * s, o.z - 0.095 * s, s * 0.75);
+  }
+
+  /* 커피잔 + 받침 + 손잡이 (지붕 위 조형 간판) */
+  function coffeeCup(B, M, o) {
+    var s = o.s || 1;
+    var y = o.y;
+    var rS = 0.265 * s;
+    B.add(latheGeo(roundCylinderProfile(rS, rS * 0.80, 0.022 * s, 0.006, 0.006, 2), 36), M.saucer || M.plate, 'saucer', [o.x, y, o.z]);
+    B.add(new THREE.TorusGeometry(rS * 0.95, 0.012 * s, 8, 30), M.cream, 'saucer-rim', [o.x, y + 0.022 * s, o.z], [Math.PI / 2, 0, 0]);
+    var cy = y + 0.019 * s;
+    var rTop = 0.168 * s, rBot = 0.112 * s, h = 0.190 * s;
+    var prof = [[0, 0], [rBot, 0], [rBot * 1.04, h * 0.16], [rTop, h], [rTop * 0.90, h], [rTop * 0.88, h * 0.20], [0, h * 0.16]];
+    B.add(latheGeo(prof, 34), M.cup, 'cup-body', [o.x, cy, o.z]);
+    /* 손잡이 (오른쪽 — 카메라 쪽) */
+    var hd = B.add(new THREE.TorusGeometry(0.078 * s, 0.020 * s, 10, 22, Math.PI * 1.3), M.cup,
+      'cup-handle', [o.x + rTop * 0.90, cy + h * 0.52, o.z], [0, 0, -Math.PI * 0.40]);
+    hd.userData.role = 'cup-handle';
+    B.add(cylinderGeo(rTop * 0.94, 0.016, 0.002), M.coffee, 'cup-coffee', [o.x, cy + h * 0.88, o.z]);
+    B.add(new THREE.TorusGeometry(rTop * 1.00, 0.010 * s, 8, 30), M.cupBand, 'cup-band', [o.x, cy + h * 0.80, o.z], [Math.PI / 2, 0, 0]);
+    B.add(new THREE.TorusGeometry(rTop * 0.34, rTop * 0.14, 8, 22), M.foam, 'cup-latte', [o.x, cy + h * 0.90, o.z], [Math.PI / 2, 0, 0]);
+    B.add(cylinderGeo(rTop * 0.16, 0.006, 0.002), M.foam, 'cup-latte-core', [o.x, cy + h * 0.90, o.z]);
+    steam(B, M, o.x, cy + h + 0.016 * s, o.z, s * 0.95);
+  }
+
+  /* 버거 (지붕 위 조형 간판) — 아래부터 빵·패티·치즈·양상추·토마토·빵 */
+  function burger(B, M, o) {
+    var s = o.s || 1;
+    var y = o.y;
+    var r = 0.225 * s;
+    var g = B.group('burger', [o.x, y, o.z], o.rotY || 0);
+    B.mesh(g, cylinderGeo(r * 1.22, 0.014 * s, 0.005), M.plate, 'burger-plate', [0, 0, 0]);
+    var y0 = 0.014 * s;
+    B.mesh(g, latheGeo(roundCylinderProfile(r, r * 0.90, 0.052 * s, 0.020 * s, 0.005, 3), 30), M.bun, 'bun-bottom', [0, y0, 0]);
+    B.mesh(g, latheGeo(roundCylinderProfile(r * 1.02, r * 1.02, 0.034 * s, 0.010, 0.010, 2), 30), M.patty, 'patty', [0, y0 + 0.052 * s, 0]);
+    B.mesh(g, roundedBox(r * 1.66, 0.009 * s, r * 1.66, 0.012, 0.005), M.cheese, 'cheese', [0, y0 + 0.086 * s, 0], [0, Math.PI / 4, 0]);
+    var lettuceMesh = B.mesh(g, new THREE.TorusGeometry(r * 0.94, 0.020 * s, 8, 22), M.lettuce, 'lettuce', [0, y0 + 0.096 * s, 0], [Math.PI / 2, 0, 0]);
+    lettuceMesh.scale.set(1, 1, 0.60);
+    B.mesh(g, latheGeo(roundCylinderProfile(r * 0.96, r * 0.96, 0.016 * s, 0.005, 0.005, 2), 26), M.tomato, 'tomato', [0, y0 + 0.110 * s, 0]);
+    B.mesh(g, domeGeo(r, 0.094 * s, 28), M.bun, 'bun-top', [0, y0 + 0.126 * s, 0]);
+    for (var i = 0; i < 6; i++) {
+      var a = (i / 6) * TAU + 0.4;
+      var rr = r * (i % 2 ? 0.52 : 0.34);
+      var yy = 0.126 * s + Math.sqrt(Math.max(0.05, 1 - (rr / r) * (rr / r))) * 0.094 * s;
+      var sd = B.mesh(g, new THREE.SphereGeometry(0.008 * s, 8, 6), M.seed, 'sesame-' + i,
+        [Math.cos(a) * rr, y0 + yy, Math.sin(a) * rr]);
+      sd.scale.set(1.5, 0.6, 1);
+    }
+    return g;
+  }
+
+  /* 접시 + 교차 포크·나이프 (지붕 위 조형 간판) */
+  function utensils(B, M, o) {
+    var s = o.s || 1;
+    var g = B.group('utensils', [o.x, o.y, o.z], o.rotY || 0);
+    var pr = 0.300 * s;
+    B.mesh(g, cylinderGeo(pr, 0.014 * s, 0.005), M.sign, 'sign-plate', [0, 0, 0]);
+    B.mesh(g, new THREE.TorusGeometry(pr * 0.94, 0.012 * s, 8, 28), M.cream, 'sign-plate-rim', [0, 0.014 * s, 0], [Math.PI / 2, 0, 0]);
+    var L = 0.60 * s;
+    var zf = 0.020;
+    /* 나이프 (뒤, 오른쪽 위 → 왼쪽 아래) */
+    var kg = B.child(g, 'knife', [0.014 * s, 0.020 * s, zf]);
+    kg.rotation.z = -38 * D2R;
+    var handleL = L * 0.40, bladeL = L - handleL;
+    B.mesh(kg, roundedBox(0.038 * s, handleL, 0.020 * s, 0.012, 0.006), M.wood2, 'knife-handle', [0, -L / 2 + handleL / 2, 0]);
+    B.mesh(kg, roundedBox(0.070 * s, bladeL * 0.88, 0.016 * s, 0.010, 0.005), M.cutlery, 'knife-blade', [0.003 * s, -L / 2 + handleL + bladeL * 0.42, 0]);
+    B.mesh(kg, roundedBox(0.044 * s, bladeL * 0.20, 0.014 * s, 0.010, 0.005), M.cutlery, 'knife-tip', [-0.006 * s, -L / 2 + handleL + bladeL * 0.94, 0], [0, 0, 0.22]);
+    /* 포크 (앞, 왼쪽 위 → 오른쪽 아래) */
+    var fg = B.child(g, 'fork', [-0.012 * s, 0.020 * s, zf + 0.016]);
+    fg.rotation.z = 38 * D2R;
+    var tineL = L * 0.20, neckL = L * 0.20, fHandleL = L - tineL - neckL;
+    B.mesh(fg, roundedBox(0.038 * s, fHandleL, 0.020 * s, 0.012, 0.006), M.wood2, 'fork-handle', [0, -L / 2 + fHandleL / 2, 0]);
+    B.mesh(fg, roundedBox(0.084 * s, neckL, 0.020 * s, 0.014, 0.006), M.cutlery, 'fork-neck', [0, -L / 2 + fHandleL + neckL / 2, 0]);
+    for (var i = 0; i < 4; i++) {
+      B.mesh(fg, roundedBox(0.014 * s, tineL, 0.017 * s, 0.004, 0.003), M.cutlery, 'fork-tine-' + i,
+        [-0.031 * s + i * 0.021 * s, -L / 2 + fHandleL + neckL + tineL / 2, 0]);
+    }
+    return g;
+  }
+
+  /* 불꽃 (세로 간판 장식) */
+  function flame(B, M, x, y, z, s) {
+    s = s || 1;
+    B.add(new THREE.ConeGeometry(0.046 * s, 0.135 * s, 12), M.flameOuter, 'flame-outer', [x, y + 0.068 * s, z]);
+    [[-0.040, 0.070], [0.038, 0.060]].forEach(function (p, i) {
+      B.add(new THREE.ConeGeometry(0.026 * s, 0.105 * s, 10), M.flameOuter, 'flame-tongue-' + i,
+        [x + p[0] * s, y + p[1] * s, z], [0, 0, i ? -0.20 : 0.20]);
+    });
+    B.add(new THREE.ConeGeometry(0.026 * s, 0.086 * s, 12), M.flameInner, 'flame-inner', [x, y + 0.046 * s, z + 0.006]);
+    B.add(new THREE.ConeGeometry(0.013 * s, 0.044 * s, 10), M.flameCore || M.cream, 'flame-core', [x, y + 0.024 * s, z + 0.012]);
+  }
+
+  /* 식당 배기 후드 + 덕트 (지붕 위) */
+  function exhaustHood(B, M, o) {
+    var s = o.s || 1;
+    var y = o.y;
+    B.add(roundedBox(0.36 * s, 0.060 * s, 0.26 * s, 0.024, 0.014), M.metal, 'hood-skirt', [o.x, y + 0.030 * s, o.z]);
+    B.add(roundedBox(0.26 * s, 0.055 * s, 0.19 * s, 0.022, 0.012), M.metal2 || M.metal, 'hood-body', [o.x, y + 0.088 * s, o.z]);
+    B.add(roundedBox(0.29 * s, 0.016 * s, 0.20 * s, 0.008, 0.005), M.metal2 || M.metal, 'hood-collar', [o.x, y + 0.122 * s, o.z]);
+    B.add(cylinderGeo(0.040 * s, 0.130 * s, 0.006), M.metal, 'hood-duct', [o.x, y + 0.126 * s, o.z]);
+    B.add(cylinderGeo(0.064 * s, 0.022 * s, 0.006), M.metal2 || M.metal, 'hood-cap', [o.x, y + 0.254 * s, o.z]);
+    B.add(new THREE.ConeGeometry(0.068 * s, 0.034 * s, 14), M.metal2 || M.metal, 'hood-cone', [o.x, y + 0.304 * s, o.z]);
+  }
+
+  /* 꼬치 — 막대 + 고기 3점 */
+  function skewer(B, M, o) {
+    var s = o.s || 1;
+    var g = B.group('skewer', [o.x, o.y, o.z], 0);
+    g.rotation.z = (o.rotZ == null ? -16 : o.rotZ) * D2R;
+    var L = 0.24 * s;
+    B.mesh(g, centeredCylinder(0.007 * s, L, 0.002), M.wood2, 'skewer-stick', [0, 0, 0]);
+    for (var i = 0; i < 3; i++) {
+      B.mesh(g, roundedBox(0.056 * s, 0.046 * s, 0.048 * s, 0.016, 0.010), M.meat, 'skewer-meat-' + i,
+        [-0.014 * s, -0.058 * s + i * 0.058 * s, 0], [0, 0.3 * i, 0]);
+    }
+    return g;
+  }
+
+  /* 옥상 실외기 */
+  function acUnit(B, M, x, y, z, s, rot) {
+    s = s || 1;
+    B.add(roundedBox(0.10 * s, 0.058 * s, 0.072 * s, 0.014, 0.012), M.metal,
+      'roof-ac', [x, y + 0.029 * s, z], [0, rot || 0, 0]);
+    var fan = B.add(cylinderGeo(0.024 * s, 0.012 * s, 0.005), M.frame, 'roof-ac-fan',
+      [x, y + 0.029 * s, z + 0.038 * s], [Math.PI / 2, 0, 0]);
+    fan.userData.role = 'fan';
+  }
+
+  /* 환기 파이프 */
+  function ventPipe(B, M, x, y, z, h) {
+    B.add(cylinderGeo(0.020, h, 0.006), M.metal, 'vent-pipe', [x, y, z]);
+    B.add(cylinderGeo(0.032, 0.014, 0.005), M.metal, 'vent-cap', [x, y + h, z]);
+  }
+
+  /* 지붕 위 조형물 받침 (나무 선반) */
+  function roofPlinth(B, M, o) {
+    B.add(roundedBox(o.w, o.h || 0.040, o.d, 0.012, 0.008), o.mat || M.wood, o.name || 'roof-plinth', [o.x, o.top - (o.h || 0.040) / 2, o.z]);
   }
 
   /* =====================================================================
-     1. 한식 · 밥집 (단층)
+     1. 한식 · 국밥집 (단층) — 지붕 위 뚝배기
      ===================================================================== */
   function buildKorean1F() {
     var B = new Builder('korean1f', '한식');
     var M = {
-      wall: pastel('#F8EDDD', ROUGH.wall),
-      wall2: pastel('#F0DCC2', ROUGH.wall),
+      wall: pastel('#F8EDDA', ROUGH.wall),
+      wall2: pastel('#EED7B8', ROUGH.wall),
       wood: pastel('#C08B60', ROUGH.wood),
-      wood2: pastel('#A26F45', ROUGH.wood),
-      trim: pastel('#EBD9BF', ROUGH.trim),
-      base: pastel('#DED3C2', ROUGH.trim),
-      roof: pastel('#8798A6', ROUGH.roof),
-      roof2: pastel('#63747F', ROUGH.roof),
-      clothA: pastel('#E7B58B', ROUGH.cloth),
-      clothB: pastel('#FDF3E4', ROUGH.cloth),
-      frame: pastel('#F0E4D0', ROUGH.trim),
-      glass: pastel('#D8E7E0', ROUGH.glass),
-      hanji: pastel('#EFE6CE', ROUGH.glass),
-      sign: pastel('#B06C3E', ROUGH.sign),
-      cream: pastel('#FFF7EA', ROUGH.sign),
-      metal: pastel('#DAD3C7', ROUGH.metal),
-      pot: pastel('#D9A079', ROUGH.trim),
-      green: pastel('#B4D2AC', ROUGH.green)
+      wood2: pastel('#8E5C39', ROUGH.wood),
+      trim: pastel('#EFE0C8', ROUGH.trim),
+      base: pastel('#DCD1C0', ROUGH.trim),
+      stone: pastel('#C3BAA9', ROUGH.trim),
+      roof: pastel('#7E8D9B', ROUGH.roof),
+      roof2: pastel('#5D6C79', ROUGH.roof),
+      frame: pastel('#E9D8BC', ROUGH.trim),
+      hanji: lit('#F9D998', '#FFAE45', 0.34, ROUGH.glass),
+      sign: pastel('#A96C43', ROUGH.sign),
+      cream: pastel('#FFF8EC', ROUGH.sign),
+      red: pastel('#C0503A', ROUGH.sign),
+      metal: pastel('#D8D1C5', ROUGH.metal),
+      potBody: pastel('#38312D', 0.76),
+      potRim: pastel('#B98B57', 0.78),
+      stew: pastel('#C93C24', 0.72),
+      tofu: pastel('#FFF7E4', ROUGH.sign),
+      spoon: pastel('#D8C3A0', ROUGH.sign),
+      onion: pastel('#7FB068', ROUGH.green),
+      green: pastel('#A6C79C', ROUGH.green),
+      paper: pastel('#FFF6E6', ROUGH.sign),
+      jang: pastel('#7A5236', 0.78),
+      jang2: pastel('#5E3E28', 0.78),
+      lantern: lit('#F6A85F', '#FF9A3C', 0.36, ROUGH.sign),
+      steam: pastel('#FFFDF6', ROUGH.sign)
     };
 
-    var W = 0.70, D = 0.64, WALL = 0.98;
+    var W = 0.74, D = 0.62, WALL = 0.88;
     var zf = D / 2;
     var baseY = 0.045;
     var topY = baseY + WALL;
 
-    // 기단 · 벽체 · 하단 목재 띠
+    /* 기단 · 벽체 · 하단 목재 띠 */
     B.add(roundedBox(W + 0.08, baseY, D + 0.08, 0.018, 0.010), M.base, 'plinth', [0, baseY / 2, 0]);
-    B.add(roundedBox(W, WALL, D, 0.038, 0.014), M.wall, 'wall', [0, baseY + WALL / 2, 0]);
-    B.add(roundedBox(W + 0.012, 0.30, D + 0.012, 0.014, 0.010), M.wall2, 'lower-band', [0, baseY + 0.15, 0]);
+    B.add(roundedBox(W, WALL, D, 0.034, 0.014), M.wall, 'wall', [0, baseY + WALL / 2, 0]);
+    B.add(roundedBox(W + 0.014, 0.22, D + 0.014, 0.014, 0.010), M.wall2, 'lower-band', [0, baseY + 0.11, 0]);
 
-    // 앞 모서리 기둥 + 상인방 (한옥 목구조 느낌)
+    /* 앞·뒤 기둥 + 상인방 */
     [-1, 1].forEach(function (s, i) {
-      B.add(roundedBox(0.055, WALL - 0.01, 0.055, 0.014, 0.010), M.wood2,
-        'post-' + i, [s * (W / 2 - 0.026), baseY + (WALL - 0.01) / 2, zf - 0.014]);
-      B.add(roundedBox(0.055, WALL - 0.01, 0.055, 0.014, 0.010), M.wood2,
-        'post-back-' + i, [s * (W / 2 - 0.026), baseY + (WALL - 0.01) / 2, -zf + 0.014]);
+      B.add(roundedBox(0.050, WALL - 0.006, 0.050, 0.012, 0.009), M.wood2, 'post-' + i,
+        [s * (W / 2 - 0.024), baseY + (WALL - 0.006) / 2, zf - 0.012]);
+      B.add(roundedBox(0.050, WALL - 0.006, 0.050, 0.012, 0.009), M.wood2, 'post-back-' + i,
+        [s * (W / 2 - 0.024), baseY + (WALL - 0.006) / 2, -zf + 0.012]);
     });
-    B.add(roundedBox(W + 0.028, 0.062, 0.060, 0.014, 0.010), M.wood2, 'lintel', [0, topY - 0.048, zf - 0.012]);
+    B.add(roundedBox(W + 0.03, 0.048, 0.058, 0.012, 0.008), M.wood2, 'lintel', [0, topY - 0.032, zf - 0.010]);
 
-    // 격자 창 (정면 왼쪽) + 출입문 (오른쪽)
+    /* 격자 창 (왼쪽, 한지 불빛) + 출입문 (오른쪽) */
     windowUnit(B, M, {
-      name: 'win', x: -0.15, y: baseY + 0.44, z: zf, w: 0.26, h: 0.46,
-      mullions: 2, tracks: 1, sill: true, bar: 0.013,
-      frame: M.wood, glass: M.hanji
+      name: 'win-front', x: -0.165, y: baseY + 0.420, z: zf, w: 0.240, h: 0.420,
+      mullions: 2, tracks: 1, sill: true, bar: 0.013, glass: M.hanji, frame: M.wood
     });
-    doorUnit(B, M, { name: 'door', x: 0.215, y: baseY + 0.35, z: zf, w: 0.17, h: 0.70, frame: M.wood, glass: M.hanji });
+    doorUnit(B, M, {
+      name: 'door', x: 0.190, y: baseY + 0.310, z: zf, w: 0.155, h: 0.620,
+      split: true, glass: M.hanji, frame: M.wood
+    });
+    menuBoard(B, M, { name: 'wall-menu', x: 0.315, y: baseY + 0.510, z: zf, w: 0.075, h: 0.115, lines: 3, ink: M.red });
+    windowUnit(B, M, {
+      name: 'win-side', x: W / 2, y: baseY + 0.420, z: 0.020, w: 0.180, h: 0.330,
+      mullions: 1, sill: true, bar: 0.013, glass: M.hanji, frame: M.wood, rotY: Math.PI / 2
+    });
 
-    // 지붕 — 처마판 + 기와(힙) + 지붕마루
-    var eaveY = topY + 0.030;
-    B.add(roundedBox(W + 0.11, 0.045, D + 0.11, 0.016, 0.012), M.roof2, 'eave', [0, topY + 0.015, 0]);
-    B.add(hipRoofGeo(W + 0.09, D + 0.09, 0.40), M.roof, 'roof-hip', [0, eaveY, 0]);
-    // 지붕마루 (평평한 상면에 얹는다)
-    B.add(roundedBox(W * 0.20, 0.046, 0.066, 0.018, 0.012), M.roof2, 'ridge', [0, eaveY + 0.40 + 0.004, 0]);
+    /* 앞 상단 간판 */
+    signBoard(B, M, { name: 'sign', x: -0.015, y: topY - 0.082, z: zf - 0.004, w: 0.440, h: 0.090, mat: M.wood });
+    B.add(roundedBox(0.130, 0.024, 0.018, 0.008, 0.006), M.cream, 'sign-bar-1', [-0.095, topY - 0.084, zf + 0.038]);
+    B.add(roundedBox(0.085, 0.024, 0.018, 0.008, 0.006), M.cream, 'sign-bar-2', [0.060, topY - 0.084, zf + 0.038]);
+    B.add(roundedBox(0.030, 0.030, 0.016, 0.006, 0.004), M.red, 'sign-seal', [0.175, topY - 0.084, zf + 0.038]);
+
+    /* 처마 · 기와 지붕 · 지붕마루 */
+    B.add(roundedBox(W + 0.10, 0.038, D + 0.10, 0.016, 0.012), M.roof2, 'eave', [0, topY + 0.019, 0]);
+    var eaveY = topY + 0.038;
+    B.add(hipRoofGeo(W + 0.08, D + 0.08, 0.150, 0.14), M.roof, 'roof-hip', [0, eaveY, 0]);
+    var ridgeY = eaveY + 0.150;
+    B.add(roundedBox(W * 0.20, 0.040, 0.060, 0.018, 0.012), M.roof2, 'ridge', [0, ridgeY + 0.004, 0]);
     [-1, 1].forEach(function (s, i) {
-      B.add(roundedBox(0.038, 0.064, 0.064, 0.018, 0.010), M.roof2, 'ridge-end-' + i,
-        [s * (W * 0.10 + 0.008), eaveY + 0.40 + 0.001, 0]);
+      B.add(roundedBox(0.034, 0.056, 0.066, 0.018, 0.010), M.roof2, 'ridge-end-' + i,
+        [s * (W * 0.10 + 0.008), ridgeY + 0.001, 0]);
     });
-    // 서까래 (처마 밑 목재)
     for (var r = 0; r < 5; r++) {
-      B.add(roundedBox(0.020, 0.018, 0.085, 0.006, 0.004), M.wood,
-        'rafter-' + r, [-0.26 + r * 0.13, eaveY - 0.020, zf + 0.055]);
+      B.add(roundedBox(0.020, 0.018, 0.080, 0.006, 0.004), M.wood,
+        'rafter-' + r, [-0.26 + r * 0.13, eaveY - 0.020, zf + 0.052]);
     }
+    [-1, 1].forEach(function (sx) {
+      [-1, 1].forEach(function (sz) {
+        B.add(roundedBox(0.070, 0.024, 0.058, 0.012, 0.008), M.roof2, 'eave-corner',
+          [sx * (W / 2 + 0.026), eaveY - 0.002, sz * (D / 2 + 0.026)], [sz * 0.10, 0, -sx * 0.14]);
+      });
+    });
 
-    // 간판 (상인방 아래) + 흰 글자 막대
-    var sy = topY - 0.185;
-    signBoard(B, M, { name: 'sign', x: 0.0, y: sy, z: zf - 0.004, w: 0.42, h: 0.135, mat: M.wood });
-    B.add(roundedBox(0.135, 0.028, 0.020, 0.008, 0.006), M.cream, 'sign-bar-1', [-0.080, sy + 0.002, zf + 0.040]);
-    B.add(roundedBox(0.095, 0.028, 0.020, 0.008, 0.006), M.cream, 'sign-bar-2', [0.075, sy + 0.002, zf + 0.040]);
+    /* 지붕 위 뚝배기 — 큰 조형물이 실루엣의 주인공 */
+    var potTop = ridgeY;
+    roofPlinth(B, M, { x: 0, z: 0.015, w: 0.54, d: 0.40, top: potTop, mat: M.wood });
+    stewPot(B, M, { x: 0, y: potTop, z: 0.020, s: 1.0 });
 
-    // 입간판 (A형 메뉴판) — 문 앞 오른쪽
-    B.add(roundedBox(0.125, 0.165, 0.016, 0.010, 0.007), M.wood, 'menu-board', [0.272, 0.105, zf + 0.082], [0.15, -0.26, 0]);
-    B.add(roundedBox(0.095, 0.125, 0.008, 0.008, 0.005), M.cream, 'menu-paper', [0.272, 0.105, zf + 0.092], [0.15, -0.26, 0]);
-    B.add(roundedBox(0.070, 0.011, 0.010, 0.004, 0.003), M.sign, 'menu-line-1', [0.270, 0.140, zf + 0.098], [0.15, -0.26, 0]);
-    B.add(roundedBox(0.055, 0.011, 0.010, 0.004, 0.003), M.sign, 'menu-line-2', [0.273, 0.113, zf + 0.098], [0.15, -0.26, 0]);
+    /* 처마 홍등 2개 */
+    lantern(B, M, -(W / 2 - 0.012), eaveY - 0.006, zf + 0.018, 0.92);
+    lantern(B, M, (W / 2 - 0.012), eaveY - 0.006, zf + 0.018, 0.92);
 
-    // 입구 단 · 매트 · 화분
-    B.add(roundedBox(0.24, 0.032, 0.075, 0.012, 0.008), M.base, 'step', [0.215, 0.016, zf + 0.052]);
-    B.add(roundedBox(0.185, 0.010, 0.075, 0.008, 0.005), M.trim, 'door-mat', [0.215, 0.008, zf + 0.098]);
-    pottedPlant(B, M, -0.31, zf - 0.02, 1.0);
-    pottedPlant(B, M, 0.31, zf - 0.02, 0.85);
+    /* 입구 단 · 매트 · A형 메뉴판 · 장독대 · 화분 */
+    B.add(roundedBox(0.215, 0.030, 0.080, 0.012, 0.008), M.base, 'step', [0.190, 0.015, zf + 0.050]);
+    B.add(roundedBox(0.175, 0.010, 0.075, 0.008, 0.005), M.trim, 'door-mat', [0.190, 0.006, zf + 0.095]);
+    aFrameSign(B, M, { name: 'menu-a', x: -0.250, z: zf + 0.062, w: 0.130, h: 0.175, rotY: 0.30, ink: M.red });
+    B.add(roundedBox(0.185, 0.026, 0.130, 0.010, 0.008), M.stone, 'jang-base', [0.300, 0.013, zf + 0.100]);
+    jangdok(B, M, 0.262, zf + 0.100, 0.82);
+    jangdok(B, M, 0.338, zf + 0.128, 0.64);
+    pottedPlant(B, M, -0.330, zf - 0.030, 0.85);
 
     return B.root;
   }
 
   /* =====================================================================
-     2. 분식 · 면집 (단층)
+     2. 분식 · 면집 (단층) — 지붕 위 라면 그릇
      ===================================================================== */
   function buildBistro1F() {
     var B = new Builder('bistro1f', '분식');
     var M = {
       wall: pastel('#F7BCA4', ROUGH.wall),
-      wall2: pastel('#F3A98C', ROUGH.wall),
-      trim: pastel('#F8DCCB', ROUGH.trim),
-      base: pastel('#EBC3AE', ROUGH.trim),
-      roof: pastel('#F2C6B1', ROUGH.roof),
-      clothA: pastel('#E4705F', ROUGH.cloth),
-      clothB: pastel('#FDEDE2', ROUGH.cloth),
+      wall2: pastel('#EF9F80', ROUGH.wall),
+      trim: pastel('#F9E0D0', ROUGH.trim),
+      base: pastel('#E9C0AB', ROUGH.trim),
+      roof: pastel('#EFC4AE', ROUGH.roof),
+      roof2: pastel('#D89B80', ROUGH.roof),
+      clothA: pastel('#D24C3E', ROUGH.cloth),
+      clothB: pastel('#FDF3E8', ROUGH.cloth),
       frame: pastel('#F8E6D8', ROUGH.trim),
-      glass: pastel('#DCEBE6', ROUGH.glass),
-      sign: pastel('#D9604F', ROUGH.sign),
-      cream: pastel('#FFF6EC', ROUGH.sign),
+      glass: lit('#F9D79C', '#FFA845', 0.30, ROUGH.glass),
+      sign: pastel('#C34B3B', ROUGH.sign),
+      cream: pastel('#FFF7EC', ROUGH.sign),
       wood: pastel('#BE8762', ROUGH.wood),
-      wood2: pastel('#A26F45', ROUGH.wood),
+      wood2: pastel('#8E5B39', ROUGH.wood),
       metal: pastel('#D9CFC4', ROUGH.metal),
       pot: pastel('#D89C7C', ROUGH.trim),
-      green: pastel('#B3CFA9', ROUGH.green),
-      lantern: pastel('#F5A85F', ROUGH.sign),
-      noren: pastel('#C7503F', ROUGH.cloth)
+      green: pastel('#A8C79E', ROUGH.green),
+      lantern: lit('#E8503A', '#FF5A30', 0.36, ROUGH.sign),
+      noren: pastel('#C0453A', ROUGH.cloth),
+      paper: pastel('#FFF7EC', ROUGH.sign),
+      bowl: pastel('#FFFDF8', ROUGH.sign),
+      bowl2: pastel('#F1DDC7', ROUGH.sign),
+      broth: pastel('#A04A1C', 0.70),
+      noodle: pastel('#F6CE6A', 0.72),
+      eggWhite: pastel('#FFFCF4', ROUGH.sign),
+      yolk: pastel('#F2AE33', 0.72),
+      onion: pastel('#7FB45F', ROUGH.green),
+      steam: pastel('#FFFDF6', ROUGH.sign)
     };
 
-    var W = 0.72, D = 0.62, WALL = 1.13;
+    var W = 0.72, D = 0.60, WALL = 1.02;
     var zf = D / 2;
     var baseY = 0.045;
     var topY = baseY + WALL;
 
     B.add(roundedBox(W + 0.07, baseY, D + 0.07, 0.018, 0.010), M.base, 'plinth', [0, baseY / 2, 0]);
-    B.add(roundedBox(W, WALL, D, 0.036, 0.014), M.wall, 'wall', [0, baseY + WALL / 2, 0]);
-    // 상단 포인트 띠
-    B.add(roundedBox(W + 0.014, 0.055, D + 0.014, 0.012, 0.008), M.wall2, 'accent-band', [0, topY - 0.055, 0]);
-    B.add(roundedBox(W + 0.05, 0.046, D + 0.05, 0.014, 0.010), M.trim, 'cornice', [0, topY + 0.023, 0]);
-    B.add(roundedBox(W + 0.028, 0.034, D + 0.028, 0.012, 0.010), M.roof, 'roof-slab', [0, topY + 0.046 + 0.017, 0]);
+    B.add(roundedBox(W, WALL, D, 0.034, 0.014), M.wall, 'wall', [0, baseY + WALL / 2, 0]);
+    B.add(roundedBox(W + 0.014, 0.050, D + 0.014, 0.012, 0.008), M.wall2, 'accent-band', [0, topY - 0.050, 0]);
+    B.add(roundedBox(W + 0.05, 0.044, D + 0.05, 0.014, 0.010), M.trim, 'cornice', [0, topY + 0.022, 0]);
+    B.add(roundedBox(W + 0.020, 0.034, D + 0.020, 0.012, 0.010), M.roof, 'roof-slab', [0, topY + 0.044 + 0.017, 0]);
+    var roofTop = topY + 0.044 + 0.034;
 
-    // 오픈 카운터 창 (넓게) + 바깥 카운터 선반 + 원형 의자
-    windowUnit(B, M, { name: 'counter-win', x: -0.10, y: baseY + 0.44, z: zf, w: 0.40, h: 0.36, mullions: 1, bar: 0.014 });
-    B.add(roundedBox(0.44, 0.026, 0.085, 0.010, 0.007), M.wood, 'counter-shelf', [-0.10, baseY + 0.255, zf + 0.042]);
-    [-0.21, -0.01].forEach(function (x, i) {
-      B.add(cylinderGeo(0.052, 0.026, 0.007), M.wood2, 'stool-seat-' + i, [x, 0.205, zf + 0.118]);
-      B.add(cylinderGeo(0.012, 0.192, 0.004), M.metal, 'stool-leg-' + i, [x, 0, zf + 0.118]);
+    /* 오픈 카운터 창 + 바깥 선반 + 스툴 2개 */
+    windowUnit(B, M, {
+      name: 'counter-win', x: -0.085, y: baseY + 0.500, z: zf, w: 0.400, h: 0.340,
+      mullions: 1, bar: 0.014, frame: M.wood
+    });
+    B.add(roundedBox(0.450, 0.028, 0.095, 0.010, 0.007), M.wood, 'counter-shelf', [-0.085, baseY + 0.300, zf + 0.046]);
+    B.add(roundedBox(0.420, 0.012, 0.062, 0.008, 0.005), M.cream, 'counter-top', [-0.085, baseY + 0.320, zf + 0.044]);
+    plate(B, M, B.root, -0.180, baseY + 0.327, zf + 0.044, 0.046, M.bowl);
+    plate(B, M, B.root, -0.070, baseY + 0.327, zf + 0.044, 0.038, M.bowl2);
+    [-0.170, 0.005].forEach(function (x, i) {
+      B.add(cylinderGeo(0.048, 0.024, 0.007), M.wood2, 'stool-seat-' + i, [x, 0.190, zf + 0.135]);
+      B.add(cylinderGeo(0.011, 0.178, 0.004), M.metal, 'stool-leg-' + i, [x, 0, zf + 0.135]);
     });
 
-    // 출입문 (오른쪽) + 노렌
-    doorUnit(B, M, { name: 'door', x: 0.235, y: baseY + 0.34, z: zf, w: 0.17, h: 0.68 });
-    noren(B, M, { name: 'noren', x: 0.235, y: baseY + 0.755, z: zf + 0.044, w: 0.22, h: 0.14, strips: 3, mat: M.noren });
+    /* 출입문 + 노렌 + 매트 */
+    doorUnit(B, M, { name: 'door', x: 0.250, y: baseY + 0.300, z: zf, w: 0.155, h: 0.600, glass: M.glass, frame: M.wood });
+    noren(B, M, { name: 'noren', x: 0.250, y: topY - 0.215, z: zf + 0.046, w: 0.220, h: 0.140, strips: 3, mat: M.noren });
+    B.add(roundedBox(0.220, 0.030, 0.078, 0.012, 0.008), M.base, 'step', [0.250, 0.015, zf + 0.048]);
+    B.add(roundedBox(0.170, 0.010, 0.075, 0.008, 0.005), M.trim, 'door-mat', [0.250, 0.006, zf + 0.092]);
 
-    // 붉은 줄무늬 천막 (카운터 위)
-    awningUnit(B, M, { name: 'awning', x: -0.10, y: topY - 0.285, z: zf, w: 0.44, depth: 0.13, tilt: 22, strips: 6 });
+    /* 붉은 줄무늬 어닝 (카운터 위) + 홍등 */
+    awningUnit(B, M, { name: 'awning', x: -0.085, y: topY - 0.275, z: zf, w: 0.450, depth: 0.140, tilt: 21, strips: 6 });
+    lantern(B, M, -0.312, topY - 0.270, zf + 0.030, 0.92);
+    lantern(B, M, 0.140, topY - 0.270, zf + 0.030, 0.92);
 
-    // 간판 + 국수 그릇 엠블럼
-    var sy = topY - 0.105;
-    signBoard(B, M, { name: 'sign', x: 0.0, y: sy, z: zf - 0.002, w: 0.46, h: 0.115 });
-    B.add(latheGeo(roundCylinderProfile(0.030, 0.020, 0.018, 0.004, 0.004, 2), 22), M.cream, 'sign-bowl',
-      [-0.115, sy - 0.010, zf + 0.032], [Math.PI, 0, 0]);
-    B.add(roundedBox(0.030, 0.010, 0.016, 0.004, 0.003), M.cream, 'sign-steam-1', [-0.030, sy + 0.020, zf + 0.032]);
-    B.add(roundedBox(0.022, 0.010, 0.016, 0.004, 0.003), M.cream, 'sign-steam-2', [0.010, sy + 0.006, zf + 0.032]);
-    B.add(roundedBox(0.095, 0.024, 0.018, 0.008, 0.006), M.cream, 'sign-bar', [0.105, sy - 0.004, zf + 0.032]);
+    /* 벽면 간판 */
+    var sy = topY - 0.090;
+    signBoard(B, M, { name: 'sign', x: 0.070, y: sy, z: zf - 0.002, w: 0.420, h: 0.086 });
+    B.add(roundedBox(0.075, 0.018, 0.018, 0.008, 0.005), M.cream, 'sign-bar', [0.120, sy, zf + 0.030]);
+    B.add(roundedBox(0.048, 0.018, 0.018, 0.008, 0.005), M.cream, 'sign-bar-2', [0.208, sy, zf + 0.030]);
 
-    // 처마 등불 2개
-    lantern(B, M, -0.31, topY - 0.10, zf + 0.035, 1.0);
-    lantern(B, M, 0.31, topY - 0.10, zf + 0.035, 1.0);
+    /* 지붕 위 라면 그릇 — 큰 사발 */
+    roofPlinth(B, M, { x: 0, z: 0.010, w: 0.56, d: 0.44, top: roofTop, mat: M.wood });
+    var bR = 0.285, bH = 0.165, by = roofTop, bz = 0.020;
+    var prof = [[0, 0], [bR * 0.50, 0], [bR * 0.78, bH * 0.34], [bR, bH * 0.90], [bR, bH],
+      [bR * 0.90, bH], [bR * 0.88, bH * 0.38], [0, bH * 0.32]];
+    B.add(latheGeo(prof, 36), M.bowl, 'bowl-body', [0, by, bz]);
+    B.add(new THREE.TorusGeometry(bR * 0.98, bR * 0.070, 8, 30), M.sign, 'bowl-rim', [0, by + bH, bz], [Math.PI / 2, 0, 0]);
+    noodleFill(B, M, 0, by + bH * 0.80, bz, bR, { chop: true });
+    steam(B, M, -0.090, by + bH + 0.048, bz + 0.010, 1.05);
+    steam(B, M, 0.010, by + bH + 0.036, bz - 0.060, 0.75);
 
-    // 입구 단 · 매트 · 화분 · 환기관
-    B.add(roundedBox(0.24, 0.032, 0.075, 0.012, 0.008), M.base, 'step', [0.235, 0.016, zf + 0.052]);
-    B.add(roundedBox(0.18, 0.010, 0.075, 0.008, 0.005), M.trim, 'door-mat', [0.235, 0.008, zf + 0.095]);
-    pottedPlant(B, M, -0.33, zf - 0.01, 0.9);
-    waterTank(B, M, W / 2 - 0.15, topY + 0.075, -D / 2 + 0.14, 0.85);
-    acUnit(B, M, -W / 2 + 0.16, topY + 0.10, -D / 2 + 0.14, 0.85, 0.35);
+    /* 실외기 · 화분 */
+    acUnit(B, M, -W / 2 + 0.140, roofTop, -D / 2 + 0.105, 0.80, 0.30);
+    pottedPlant(B, M, -0.330, zf - 0.030, 0.85);
 
     return B.root;
   }
 
   /* =====================================================================
-     3. 카페 · 디저트 (단층)
+     3. 카페 · 베이커리 (단층) — 지붕 위 커피잔
      ===================================================================== */
   function buildCafe1F() {
     var B = new Builder('cafe1f', '카페');
     var M = {
       wall: pastel('#F7E6D2', ROUGH.wall),
-      wall2: pastel('#F3D8BE', ROUGH.wall),
+      wall2: pastel('#F1D6B8', ROUGH.wall),
       trim: pastel('#EAD5B8', ROUGH.trim),
       base: pastel('#E6D2B8', ROUGH.trim),
       roof: pastel('#EFDCC6', ROUGH.roof),
-      clothA: pastel('#F09274', ROUGH.cloth),
+      roof2: pastel('#DBBE9E', ROUGH.roof),
+      clothA: pastel('#E8896A', ROUGH.cloth),
       clothB: pastel('#FFF8EE', ROUGH.cloth),
       frame: pastel('#E7D2B6', ROUGH.trim),
-      glass: pastel('#D9EAE4', ROUGH.glass),
-      sign: pastel('#E58A70', ROUGH.sign),
+      glass: lit('#F9DCA6', '#FFB45C', 0.28, ROUGH.glass),
+      sign: pastel('#C96A48', ROUGH.sign),
       cream: pastel('#FDF5EA', ROUGH.sign),
-      wood: pastel('#C08A66', ROUGH.wood),
+      wood: pastel('#B57C56', ROUGH.wood),
+      wood2: pastel('#8B5A3C', ROUGH.wood),
       metal: pastel('#DDD3C6', ROUGH.metal),
       pot: pastel('#D8A184', ROUGH.trim),
-      green: pastel('#B6D3B0', ROUGH.green)
+      green: pastel('#A9CBA1', ROUGH.green),
+      plate: pastel('#FFFDF7', ROUGH.sign),
+      cup: pastel('#FFFFFF', ROUGH.sign),
+      cupBand: pastel('#D9704E', ROUGH.sign),
+      coffee: pastel('#4A2C1E', 0.72),
+      foam: pastel('#F3E3CA', ROUGH.sign),
+      bread: pastel('#D9A05E', ROUGH.sign),
+      bread2: pastel('#C4853F', ROUGH.sign),
+      paper: pastel('#FFF8EE', ROUGH.sign),
+      steam: pastel('#FFFDF6', ROUGH.sign),
+      parasol: pastel('#E8896A', ROUGH.cloth),
+      saucer: pastel('#E88E6C', ROUGH.sign)
     };
 
-    var W = 0.66, D = 0.62, WALL = 1.10;
-    var zf = D / 2;                 // 정면 벽면
-    var baseY = 0.045;              // 기단(플린스) 윗면
-    var topY = baseY + WALL;        // 벽체 상단
+    var W = 0.64, D = 0.60, WALL = 1.02;
+    var zf = D / 2;
+    var baseY = 0.045;
+    var topY = baseY + WALL;
 
-    // 기단 · 벽체 · 처마 띠 · 지붕
-    B.add(roundedBox(W + 0.06, baseY, D + 0.06, 0.016, 0.010), M.base, 'plinth', [0, baseY / 2, 0]);
-    B.add(roundedBox(W, WALL, D, 0.036, 0.014), M.wall, 'wall', [0, baseY + WALL / 2, 0]);
-    // 가로 띠 (2층 느낌의 몰딩)
-    B.add(roundedBox(W + 0.012, 0.026, D + 0.012, 0.010, 0.007), M.wall2, 'wall-band', [0, baseY + 0.62, 0]);
-    B.add(roundedBox(W + 0.05, 0.052, D + 0.05, 0.014, 0.010), M.trim, 'cornice', [0, topY + 0.026, 0]);
-    B.add(roundedBox(W + 0.028, 0.038, D + 0.028, 0.014, 0.010), M.roof, 'roof-slab', [0, topY + 0.052 + 0.019, 0]);
-    // 옥상 굴뚝 · 실외기
-    B.add(roundedBox(0.085, 0.16, 0.085, 0.02, 0.012), M.wall2, 'chimney', [-0.17, topY + 0.052 + 0.08, -0.12]);
-    B.add(roundedBox(0.105, 0.022, 0.105, 0.008, 0.006), M.trim, 'chimney-cap', [-0.17, topY + 0.052 + 0.17, -0.12]);
-    acUnit(B, M, 0.16, topY + 0.09, -0.10, 0.95, 0.3);
+    B.add(roundedBox(W + 0.07, baseY, D + 0.07, 0.018, 0.010), M.base, 'plinth', [0, baseY / 2, 0]);
+    B.add(roundedBox(W, WALL, D, 0.034, 0.014), M.wall, 'wall', [0, baseY + WALL / 2, 0]);
+    B.add(roundedBox(W + 0.012, 0.026, D + 0.012, 0.010, 0.007), M.wall2, 'wall-band', [0, baseY + 0.58, 0]);
+    B.add(roundedBox(W + 0.05, 0.048, D + 0.05, 0.014, 0.010), M.trim, 'cornice', [0, topY + 0.024, 0]);
+    B.add(roundedBox(W + 0.020, 0.036, D + 0.020, 0.012, 0.010), M.roof, 'roof-slab', [0, topY + 0.048 + 0.018, 0]);
+    var roofTop = topY + 0.048 + 0.036;
 
-    // 통유리 창 (정면 오른쪽) + 문 (왼쪽)
-    windowUnit(B, M, { name: 'store-win', x: 0.105, y: baseY + 0.39, z: zf, w: 0.33, h: 0.58, mullions: 1, sill: true });
-    doorUnit(B, M, { name: 'door', x: -0.185, y: baseY + 0.33, z: zf, w: 0.165, h: 0.66 });
-
-    // 줄무늬 어닝 (창+문 위)
-    awningUnit(B, M, { name: 'awning', x: 0.0, y: topY - 0.295, z: zf, w: 0.56, depth: 0.15, tilt: 20, strips: 8 });
-
-    // 간판 (어닝 위) + 커피잔 엠블럼
-    var sy = topY - 0.125;
-    signBoard(B, M, { name: 'sign', x: 0.02, y: sy, z: zf, w: 0.48, h: 0.115 });
-    B.add(cylinderGeo(0.030, 0.030, 0.008), M.cream, 'sign-cup', [-0.13, sy, zf + 0.033], [Math.PI / 2, 0, 0]);
-    B.add(new THREE.TorusGeometry(0.021, 0.007, 10, 22, Math.PI * 1.1), M.cream, 'sign-cup-handle',
-      [-0.098, sy, zf + 0.033], [0, 0, -0.5]);
-    B.add(roundedBox(0.055, 0.016, 0.02, 0.006, 0.004), M.cream, 'sign-bar-1', [0.0, sy + 0.022, zf + 0.033]);
-    B.add(roundedBox(0.105, 0.016, 0.02, 0.006, 0.004), M.cream, 'sign-bar-2', [0.0, sy - 0.018, zf + 0.033]);
-    B.add(roundedBox(0.040, 0.016, 0.02, 0.006, 0.004), M.cream, 'sign-bar-3', [0.075, sy - 0.018, zf + 0.033]);
-    // 창 위 가로 트랜섬 띠 (늘어난 벽면을 정리)
-    B.add(roundedBox(0.56, 0.022, 0.03, 0.008, 0.006), M.wall2, 'transom', [0.0, topY - 0.40, zf + 0.004]);
-
-    // 측면 돌출 간판 (+x 쪽) — 브래킷 + 매다는 판
-    B.add(horizontalCylinderGeo(0.009, 0.075, 0.004), M.metal, 'bracket-arm', [W / 2 + 0.036, baseY + 0.80, 0.02]);
-    B.add(roundedBox(0.018, 0.035, 0.018, 0.006, 0.004), M.metal, 'bracket-hook', [W / 2 + 0.070, baseY + 0.782, 0.02]);
-    B.add(roundedBox(0.020, 0.215, 0.165, 0.012, 0.008), M.cream, 'side-sign', [W / 2 + 0.070, baseY + 0.665, 0.02]);
-    B.add(roundedBox(0.024, 0.026, 0.140, 0.008, 0.006), M.sign, 'side-sign-cap', [W / 2 + 0.070, baseY + 0.780, 0.02]);
-    // 양면 컵 그림
-    [1, -1].forEach(function (s) {
-      B.add(cylinderGeo(0.030, 0.022, 0.006), M.sign, 'side-sign-cup-' + (s > 0 ? 'in' : 'out'),
-        [W / 2 + 0.070 + s * 0.013, baseY + 0.700, 0.035], [0, 0, Math.PI / 2]);
-      B.add(roundedBox(0.012, 0.010, 0.070, 0.004, 0.003), M.sign, 'side-sign-base-' + (s > 0 ? 'in' : 'out'),
-        [W / 2 + 0.070 + s * 0.016, baseY + 0.672, 0.035]);
+    /* 넓은 통유리 쇼윈도 + 빵 진열 + 출입문 */
+    windowUnit(B, M, {
+      name: 'store-win', x: 0.075, y: baseY + 0.450, z: zf, w: 0.350, h: 0.500,
+      mullions: 1, tracks: 1, sill: true, frame: M.wood
     });
+    B.add(roundedBox(0.370, 0.022, 0.085, 0.010, 0.007), M.wood, 'bread-shelf', [0.075, baseY + 0.255, zf + 0.050]);
+    [-0.055, 0.030, 0.115].forEach(function (x, i) {
+      B.add(new THREE.SphereGeometry(0.032, 14, 10), i === 1 ? M.bread2 : M.bread, 'bread-' + i,
+        [x, baseY + 0.284, zf + 0.050]);
+      B.mesh(B.root, roundedBox(0.032, 0.008, 0.012, 0.004, 0.003), M.cream, 'bread-slit-' + i,
+        [x, baseY + 0.302, zf + 0.050], [0, 0, 0.4]);
+    });
+    doorUnit(B, M, { name: 'door', x: -0.205, y: baseY + 0.320, z: zf, w: 0.170, h: 0.640, glass: M.glass, frame: M.wood });
+    B.add(roundedBox(0.215, 0.030, 0.078, 0.012, 0.008), M.base, 'step', [-0.205, 0.015, zf + 0.048]);
 
-    // 야외 원형 테이블 + 파라솔 (건물 오른쪽 옆, 돌출 간판 아래)
-    parasol(B, M, 0.400, 0, 0.220, 1.0, M.clothA, 0.145, 0.70);
-    roundTable(B, M, 0.400, 0, 0.220, 0.95);
+    /* 줄무늬 어닝 (창+문 위) */
+    awningUnit(B, M, { name: 'awning', x: 0.000, y: topY - 0.300, z: zf, w: 0.600, depth: 0.150, tilt: 20, strips: 8 });
 
-    // 입구 화분 · 문 앞 매트
-    pottedPlant(B, M, -0.30, zf - 0.02, 1.0);
-    pottedPlant(B, M, 0.30, zf - 0.03, 0.85);
-    B.add(roundedBox(0.19, 0.012, 0.085, 0.010, 0.006), M.base, 'door-mat', [-0.185, 0.006, zf + 0.09]);
+    /* 간판 + 컵 그림 */
+    var sy = topY - 0.105;
+    signBoard(B, M, { name: 'sign', x: 0.000, y: sy, z: zf, w: 0.470, h: 0.098 });
+    B.add(roundedBox(0.065, 0.018, 0.016, 0.007, 0.004), M.cream, 'sign-bar', [-0.070, sy + 0.018, zf + 0.032]);
+    B.add(roundedBox(0.130, 0.018, 0.016, 0.007, 0.004), M.cream, 'sign-bar-2', [-0.070, sy - 0.018, zf + 0.032]);
+    B.add(roundedBox(0.075, 0.018, 0.016, 0.007, 0.004), M.cream, 'sign-bar-3', [0.095, sy - 0.004, zf + 0.032]);
+    B.add(cylinderGeo(0.026, 0.030, 0.006), M.cream, 'sign-cup', [0.185, sy - 0.014, zf + 0.030]);
+    B.add(new THREE.TorusGeometry(0.018, 0.006, 8, 18, Math.PI * 1.2), M.cream, 'sign-cup-handle', [0.208, sy + 0.002, zf + 0.030], [0, 0, -0.5]);
+
+    /* 측면 돌출 원형 간판 (+x) */
+    B.add(horizontalCylinderGeo(0.008, 0.075, 0.004), M.metal, 'bracket-arm', [W / 2 + 0.036, baseY + 0.780, 0.010]);
+    B.add(roundedBox(0.018, 0.032, 0.018, 0.006, 0.004), M.metal, 'bracket-hook', [W / 2 + 0.068, baseY + 0.765, 0.010]);
+    B.add(roundedBox(0.022, 0.190, 0.150, 0.012, 0.008), M.cream, 'side-sign', [W / 2 + 0.070, baseY + 0.660, 0.010]);
+    B.add(cylinderGeo(0.034, 0.022, 0.006), M.sign, 'side-sign-cup', [W / 2 + 0.070, baseY + 0.675, 0.010]);
+
+    /* 지붕 위 커피잔 — 큰 잔과 받침 */
+    roofPlinth(B, M, { x: 0, z: 0.000, w: 0.56, d: 0.50, top: roofTop, mat: M.wood2 });
+    coffeeCup(B, M, { x: 0, y: roofTop, z: 0.010, s: 1.0 });
+
+    /* 굴뚝 */
+    B.add(roundedBox(0.080, 0.140, 0.080, 0.020, 0.012), M.wall2, 'chimney', [0.190, roofTop + 0.070, -0.210]);
+    B.add(roundedBox(0.100, 0.020, 0.100, 0.008, 0.006), M.trim, 'chimney-cap', [0.190, roofTop + 0.150, -0.210]);
+
+    /* 야외 원형 테이블 + 의자 + 파라솔 (건물 오른쪽 옆) */
+    parasol(B, M, 0.440, 0, 0.030, 1.0, M.parasol, 0.100, 0.62);
+    B.add(cylinderGeo(0.080, 0.016, 0.005), M.wood, 'out-table-top', [0.440, 0.235, 0.030]);
+    B.add(cylinderGeo(0.010, 0.222, 0.003), M.metal, 'out-table-leg', [0.440, 0, 0.030]);
+    B.add(cylinderGeo(0.046, 0.012, 0.005), M.metal, 'out-table-foot', [0.440, 0, 0.030]);
+    chair(B, M, null, { name: 'out-chair-a', x: 0.440, y: 0, z: -0.100, rotY: 0, s: 0.90 });
+    chair(B, M, null, { name: 'out-chair-b', x: 0.440, y: 0, z: 0.160, rotY: Math.PI, s: 0.90 });
+    B.add(cylinderGeo(0.016, 0.020, 0.004), M.cup, 'out-cup-a', [0.416, 0.251, 0.034]);
+    B.add(cylinderGeo(0.016, 0.020, 0.004), M.cup, 'out-cup-b', [0.468, 0.251, 0.018]);
+
+    /* 화분 · 매트 */
+    pottedPlant(B, M, -0.300, zf - 0.060, 0.85);
+    B.add(roundedBox(0.180, 0.010, 0.080, 0.008, 0.005), M.trim, 'door-mat', [-0.205, 0.006, zf + 0.092]);
 
     return B.root;
   }
 
   /* =====================================================================
-     4. 양식 · 브런치 (2층)
+     4. 양식 · 브런치 (2층) — 접시 + 교차 포크·나이프
      ===================================================================== */
   function buildBrunch2F() {
     var B = new Builder('brunch2f', '브런치');
     var M = {
-      wall1: pastel('#E8BCA2', ROUGH.wall),
+      wall1: pastel('#E6B79B', ROUGH.wall),
       brick: pastel('#CFA184', ROUGH.trim),
-      wall2: pastel('#F5E7D4', ROUGH.wall),
-      trim: pastel('#FBF1E6', ROUGH.trim),
+      wall2: pastel('#F6E9D6', ROUGH.wall),
+      trim: pastel('#FCF3E8', ROUGH.trim),
       base: pastel('#E2D3C2', ROUGH.trim),
       roof: pastel('#EFE4D5', ROUGH.roof),
-      clothA: pastel('#A8C3A6', ROUGH.cloth),
+      clothA: pastel('#8FB58C', ROUGH.cloth),
       clothB: pastel('#FBF6EC', ROUGH.cloth),
       frame: pastel('#F8EEE1', ROUGH.trim),
-      glass: pastel('#D9E6EC', ROUGH.glass),
-      sign: pastel('#8FA98D', ROUGH.sign),
+      glass: lit('#F7DCAE', '#FFB45C', 0.26, ROUGH.glass),
+      glass2: lit('#F5E2C0', '#FFC478', 0.20, ROUGH.glass),
+      sign: pastel('#6F9470', ROUGH.sign),
       cream: pastel('#FEFAF3', ROUGH.sign),
       wood: pastel('#B98F73', ROUGH.wood),
+      wood2: pastel('#8A6350', ROUGH.wood),
       metal: pastel('#D5CFC8', ROUGH.metal),
+      cutlery: pastel('#F2F0E8', 0.58),
       pot: pastel('#D2A183', ROUGH.trim),
-      green: pastel('#AFCDA7', ROUGH.green)
+      green: pastel('#A3C29B', ROUGH.green),
+      plate: pastel('#FFFDF8', ROUGH.sign),
+      cloth: pastel('#FFFBF3', ROUGH.cloth),
+      cloth2: pastel('#F6EDDD', ROUGH.cloth),
+      paper: pastel('#FEFAF3', ROUGH.sign)
     };
 
-    var W = 0.84, D = 0.68;
-    var H1 = 1.26, BAND = 0.07, H2 = 0.68;
+    var W = 0.84, D = 0.66;
+    var H1 = 1.10, BAND = 0.07, H2 = 0.58;
     var zf = D / 2;
     var baseY = 0.05;
     var y1Top = baseY + H1;
     var y2Bot = y1Top + BAND;
     var y2Top = y2Bot + H2;
-    var PARA = 0.10;
+    var SET = 0.20;
+    var zf2 = zf - SET;
 
     B.add(roundedBox(W + 0.05, baseY, D + 0.04, 0.016, 0.010), M.base, 'plinth', [0, baseY / 2, 0]);
-    // 1층 벽돌 벽 + 줄눈 띠
     B.add(roundedBox(W, H1, D, 0.038, 0.015), M.wall1, 'wall-1f', [0, baseY + H1 / 2, 0]);
-    // 벽돌 줄눈 — 가로 코스 + 엇갈린 세로 줄 (1층 정면)
-    [0.22, 0.42, 0.62, 0.82, 1.02].forEach(function (yy, i) {
-      B.add(roundedBox(W - 0.02, 0.016, 0.028, 0.005, 0.004), M.brick, 'brick-line-' + i, [0, baseY + yy, zf - 0.002]);
+    [0.20, 0.40, 0.60, 0.80, 1.00].forEach(function (yy, i) {
+      B.add(roundedBox(W - 0.02, 0.014, 0.026, 0.005, 0.004), M.brick, 'brick-line-' + i, [0, baseY + yy, zf - 0.002]);
       var off = (i % 2) ? 0 : 0.085;
       for (var k = 0; k < 4; k++) {
         var bx = -W / 2 + 0.10 + off + k * 0.17;
         if (bx > W / 2 - 0.06) continue;
-        B.add(roundedBox(0.014, 0.16, 0.026, 0.005, 0.004), M.brick, 'brick-joint-' + i + '-' + k, [bx, baseY + yy + 0.09, zf - 0.002]);
+        B.add(roundedBox(0.013, 0.155, 0.024, 0.005, 0.004), M.brick, 'brick-joint-' + i + '-' + k,
+          [bx, baseY + yy + 0.088, zf - 0.002]);
       }
     });
-    // 층간 띠 + 2층 벽
     B.add(roundedBox(W + 0.03, BAND, D + 0.03, 0.012, 0.009), M.trim, 'floor-band', [0, y1Top + BAND / 2, 0]);
-    B.add(roundedBox(W - 0.02, H2, D - 0.02, 0.036, 0.014), M.wall2, 'wall-2f', [0, y2Bot + H2 / 2, 0]);
-    B.add(roundedBox(W - 0.006, 0.026, D - 0.006, 0.010, 0.007), M.trim, '2f-molding', [0, y2Bot + 0.026, 0]);
+    B.add(roundedBox(W - 0.02, H2, D - SET, 0.036, 0.014), M.wall2, 'wall-2f', [0, y2Bot + H2 / 2, -SET / 2]);
 
-    // 옥상 처마 + 난간
-    B.add(roundedBox(W + 0.03, 0.05, D + 0.03, 0.014, 0.010), M.trim, 'cornice', [0, y2Top + 0.025, 0]);
-    B.add(roundedBox(W - 0.06, 0.028, D - 0.06, 0.012, 0.008), M.roof, 'roof-slab', [0, y2Top + 0.056, 0]);
-    var paraY = y2Top + 0.05;
-    B.add(roundedBox(W + 0.032, PARA, 0.030, 0.012, 0.009), M.trim, 'parapet-front', [0, paraY + PARA / 2, zf + 0.006]);
-    B.add(roundedBox(W + 0.032, PARA, 0.030, 0.012, 0.009), M.trim, 'parapet-back', [0, paraY + PARA / 2, -zf - 0.006]);
-    [-1, 1].forEach(function (s, i) {
-      B.add(roundedBox(0.030, PARA, D + 0.032, 0.012, 0.009), M.trim,
-        'parapet-side-' + i, [s * (W / 2 - 0.001), paraY + PARA / 2, 0]);
+    /* 2층 테라스 바닥 + 난간 + 2인 테이블 */
+    B.add(roundedBox(W - 0.04, 0.026, SET + 0.02, 0.010, 0.007), M.roof, 'terrace-deck', [0, y2Bot + 0.013, zf - SET / 4]);
+    railing(B, M, { name: 'terrace-rail', x: 0, y: y2Bot + 0.026, z: zf - 0.010, w: W - 0.06, h: 0.115, balusters: 7 });
+    railing(B, M, { name: 'terrace-rail-l', x: -(W / 2 - 0.030), y: y2Bot + 0.026, z: zf - SET / 2, w: SET - 0.02, h: 0.115, balusters: 3, rotY: Math.PI / 2 });
+    railing(B, M, { name: 'terrace-rail-r', x: W / 2 - 0.030, y: y2Bot + 0.026, z: zf - SET / 2, w: SET - 0.02, h: 0.115, balusters: 3, rotY: Math.PI / 2 });
+    B.add(roundedBox(0.150, 0.016, 0.115, 0.008, 0.005), M.cloth2, 'terrace-table', [-0.150, y2Bot + 0.105, zf - SET / 2]);
+    [-1, 1].forEach(function (sx) {
+      [-1, 1].forEach(function (sz) {
+        B.add(roundedBox(0.008, 0.085, 0.008, 0.003, 0.002), M.metal, 'terrace-table-leg',
+          [-0.150 + sx * 0.052, y2Bot + 0.055, zf - SET / 2 + sz * 0.036]);
+      });
     });
-    B.add(roundedBox(W + 0.010, 0.020, 0.046, 0.008, 0.006), M.roof, 'parapet-cap', [0, paraY + PARA, zf + 0.006]);
-    acUnit(B, M, 0.20, paraY + 0.055, -0.20, 0.9, 0.4);
-    ventPipe(B, M, -W / 2 + 0.14, paraY + 0.11, -D / 2 + 0.12, 0.09);
+    plate(B, M, B.root, -0.180, y2Bot + 0.106, zf - SET / 2, 0.024, M.plate);
+    plate(B, M, B.root, -0.118, y2Bot + 0.106, zf - SET / 2, 0.024, M.plate);
+    chair(B, M, null, { name: 'terrace-chair-a', x: -0.150, y: y2Bot + 0.026, z: zf - SET / 2 - 0.095, rotY: 0, s: 0.92 });
+    chair(B, M, null, { name: 'terrace-chair-b', x: -0.150, y: y2Bot + 0.026, z: zf - SET / 2 + 0.090, rotY: Math.PI, s: 0.92 });
 
-    // ---- 1층: 어닝 쇼윈도 + 출입문 ----
-    windowUnit(B, M, { name: 'shop-win', x: -0.15, y: baseY + 0.42, z: zf, w: 0.36, h: 0.50, mullions: 1, sill: true });
-    doorUnit(B, M, { name: 'shop-door', x: 0.185, y: baseY + 0.33, z: zf, w: 0.175, h: 0.66 });
-    var sy1 = y1Top - 0.285;
-    awningUnit(B, M, { name: 'awning', x: -0.02, y: sy1 - 0.185, z: zf, w: 0.58, depth: 0.12, tilt: 21, strips: 8 });
-    signBoard(B, M, { name: 'sign-1f', x: 0.0, y: sy1, z: zf, w: 0.58, h: 0.10 });
-    B.add(roundedBox(0.135, 0.024, 0.020, 0.008, 0.006), M.cream, 'sign-bar-1', [-0.105, sy1, zf + 0.033]);
-    B.add(roundedBox(0.080, 0.024, 0.020, 0.008, 0.006), M.cream, 'sign-bar-2', [0.070, sy1, zf + 0.033]);
-    B.add(cylinderGeo(0.026, 0.020, 0.006), M.cream, 'sign-dot', [0.195, sy1, zf + 0.033], [Math.PI / 2, 0, 0]);
+    /* 옥상 처마 + 파라펫 */
+    B.add(roundedBox(W - 0.01, 0.05, D - SET + 0.03, 0.014, 0.010), M.trim, 'cornice', [0, y2Top + 0.025, -SET / 2]);
+    B.add(roundedBox(W - 0.05, 0.028, D - SET - 0.02, 0.012, 0.008), M.roof, 'roof-slab', [0, y2Top + 0.056, -SET / 2]);
+    var roofTop = y2Top + 0.070;
+    B.add(roundedBox(W - 0.06, 0.070, 0.026, 0.010, 0.008), M.trim, 'parapet-front', [0, roofTop + 0.035, zf2 - 0.012]);
+    B.add(roundedBox(W - 0.06, 0.070, 0.026, 0.010, 0.008), M.trim, 'parapet-back', [0, roofTop + 0.035, -zf + 0.020]);
+    acUnit(B, M, 0.250, roofTop, -0.150, 0.80, 0.4);
 
-    // ---- 2층: 대형 창 + 테라스 난간 ----
-    windowUnit(B, M, { name: 'up-win-main', x: 0.09, y: y2Bot + 0.37, z: zf - 0.01, w: 0.36, h: 0.40, mullions: 2, sill: true });
-    windowUnit(B, M, { name: 'up-win-side', x: -0.29, y: y2Bot + 0.37, z: zf - 0.01, w: 0.12, h: 0.34, sill: true });
-    // 테라스 바닥 + 난간 (2층 왼쪽 앞)
-    B.add(roundedBox(0.26, 0.028, 0.090, 0.008, 0.006), M.trim, 'terrace-deck', [-0.245, y2Bot + 0.014, zf + 0.022]);
-    railing(B, M, { name: 'terrace', x: -0.245, y: y2Bot + 0.028, z: zf + 0.055, w: 0.24, h: 0.16, balusters: 5 });
-    pottedPlant(B, M, -0.345, zf - 0.02, 0.85);
+    /* 1층: 어닝 + 쇼윈도 + 출입문 + 벽면 메뉴판 */
+    windowUnit(B, M, {
+      name: 'shop-win', x: 0.080, y: baseY + 0.480, z: zf, w: 0.400, h: 0.540,
+      mullions: 1, tracks: 1, sill: true, frame: M.wood
+    });
+    doorUnit(B, M, { name: 'shop-door', x: -0.250, y: baseY + 0.330, z: zf, w: 0.170, h: 0.660, glass: M.glass, frame: M.wood });
+    B.add(roundedBox(0.215, 0.030, 0.078, 0.012, 0.008), M.base, 'step', [-0.250, 0.015, zf + 0.048]);
+    awningUnit(B, M, { name: 'awning', x: 0.020, y: y1Top - 0.285, z: zf, w: 0.640, depth: 0.135, tilt: 20, strips: 8 });
+    signBoard(B, M, { name: 'sign-1f', x: 0.030, y: y1Top - 0.108, z: zf, w: 0.520, h: 0.082 });
+    B.add(roundedBox(0.140, 0.020, 0.016, 0.007, 0.004), M.cream, 'sign-bar-1', [-0.060, y1Top - 0.108, zf + 0.030]);
+    B.add(roundedBox(0.085, 0.020, 0.016, 0.007, 0.004), M.cream, 'sign-bar-2', [0.090, y1Top - 0.108, zf + 0.030]);
+    menuBoard(B, M, { name: 'shop-menu', x: 0.330, y: baseY + 0.520, z: zf, w: 0.085, h: 0.150, lines: 4, ink: M.sign });
 
-    // 측면 원형 돌출 간판 (+x)
-    B.add(horizontalCylinderGeo(0.008, 0.085, 0.004), M.metal, 'round-sign-arm', [W / 2 + 0.045, y2Bot + 0.44, 0.02]);
-    B.add(roundedBox(0.022, 0.030, 0.022, 0.006, 0.004), M.metal, 'round-sign-hook', [W / 2 + 0.070, y2Bot + 0.425, 0.02]);
-    var disc = B.add(cylinderGeo(0.085, 0.024, 0.006), M.sign, 'round-sign', [W / 2 + 0.082, y2Bot + 0.345, 0.02], [0, 0, Math.PI / 2]);
-    disc.userData.role = 'round-sign';
-    B.add(cylinderGeo(0.055, 0.028, 0.006), M.cream, 'round-sign-face', [W / 2 + 0.082, y2Bot + 0.345, 0.02], [0, 0, Math.PI / 2]);
+    /* 2층 아치 창 2개 + 우측 원형 간판 */
+    archWindow(B, M, { name: 'up-win-l', x: -0.190, y: y2Bot + 0.145, z: zf2, w: 0.170, h: 0.240, glass: M.glass2, frame: M.trim });
+    archWindow(B, M, { name: 'up-win-r', x: 0.110, y: y2Bot + 0.145, z: zf2, w: 0.170, h: 0.240, glass: M.glass2, frame: M.trim });
+    B.add(horizontalCylinderGeo(0.008, 0.080, 0.004), M.metal, 'round-arm', [W / 2 + 0.010, y2Bot + 0.400, 0.020]);
+    B.add(roundedBox(0.020, 0.028, 0.020, 0.006, 0.004), M.metal, 'round-hook', [W / 2 + 0.050, y2Bot + 0.386, 0.020]);
+    B.add(cylinderGeo(0.078, 0.022, 0.006), M.sign, 'round-sign', [W / 2 + 0.060, y2Bot + 0.300, 0.020], [0, 0, Math.PI / 2]);
+    B.add(cylinderGeo(0.050, 0.026, 0.006), M.cream, 'round-sign-face', [W / 2 + 0.060, y2Bot + 0.300, 0.020], [0, 0, Math.PI / 2]);
+    B.add(roundedBox(0.014, 0.070, 0.014, 0.005, 0.003), M.sign, 'round-sign-fork', [W / 2 + 0.060, y2Bot + 0.278, 0.020]);
 
-    // 입구 계단 · 화분
-    B.add(roundedBox(0.24, 0.032, 0.07, 0.012, 0.008), M.base, 'step', [0.185, 0.016, zf + 0.05]);
-    pottedPlant(B, M, 0.34, zf - 0.02, 0.95);
+    /* 지붕 위 접시 + 교차 포크·나이프 */
+    var signZ = -SET / 2 - 0.010;
+    B.add(roundedBox(0.150, 0.170, 0.150, 0.014, 0.008), M.wood, 'sign-stand', [0, roofTop + 0.085, signZ]);
+    B.add(roundedBox(0.360, 0.022, 0.180, 0.008, 0.006), M.wood, 'sign-stand-cap', [0, roofTop + 0.170, signZ]);
+    utensils(B, M, { x: 0, y: roofTop + 0.185, z: signZ, s: 1.10 });
+
+    /* 1층 야외 다이닝 테이블 (앞 오른쪽) — 흰 테이블보 */
+    B.add(roundedBox(0.200, 0.115, 0.150, 0.012, 0.008), M.clothA, 'out-table-cloth', [0.175, 0.058, zf + 0.115]);
+    B.add(roundedBox(0.205, 0.012, 0.155, 0.008, 0.006), M.cloth2, 'out-table-top', [0.175, 0.121, zf + 0.115]);
+    plate(B, M, B.root, 0.145, 0.129, zf + 0.115, 0.032, M.plate);
+    plate(B, M, B.root, 0.207, 0.129, zf + 0.115, 0.032, M.plate);
+    B.add(cylinderGeo(0.014, 0.026, 0.004), M.cream, 'out-glass-a', [0.175, 0.129, zf + 0.070]);
+    B.add(cylinderGeo(0.014, 0.026, 0.004), M.cream, 'out-glass-b', [0.175, 0.129, zf + 0.160]);
+    chair(B, M, null, { name: 'out-chair-a', x: 0.060, y: 0, z: zf + 0.115, rotY: Math.PI / 2, s: 0.92 });
+    chair(B, M, null, { name: 'out-chair-b', x: 0.292, y: 0, z: zf + 0.115, rotY: -Math.PI / 2, s: 0.92 });
+
+    /* 화분 */
+    pottedPlant(B, M, -0.340, zf - 0.056, 0.90);
+    pottedPlant(B, M, 0.380, zf - 0.110, 0.72);
 
     return B.root;
   }
 
   /* =====================================================================
-     5. 고기 · 이자카야 (2층)
+     5. 고기 · 구이집 (2층) — 후드·덕트 + 불판 + 불꽃 세로 간판
      ===================================================================== */
   function buildGrill2F() {
     var B = new Builder('grill2f', '고기');
     var M = {
-      wall1: pastel('#8E6749', ROUGH.wall),
+      wall1: pastel('#8B6446', ROUGH.wall),
       wood: pastel('#7A5539', ROUGH.wood),
-      wood2: pastel('#5F4130', ROUGH.wood),
+      wood2: pastel('#533726', ROUGH.wood),
       wall2: pastel('#E9A46B', ROUGH.wall),
       trim: pastel('#C79A72', ROUGH.trim),
       base: pastel('#C9B7A2', ROUGH.trim),
-      roof: pastel('#E3C3A4', ROUGH.roof),
+      roof: pastel('#C9A583', ROUGH.roof),
+      roof2: pastel('#B08A67', ROUGH.roof),
       clothA: pastel('#D8553F', ROUGH.cloth),
       clothB: pastel('#F8E7D6', ROUGH.cloth),
-      frame: pastel('#F2DFC8', ROUGH.trim),
-      glass: pastel('#F7CF9E', ROUGH.glass),
-      glassCool: pastel('#E9DCC8', ROUGH.glass),
-      sign: pastel('#C9553C', ROUGH.sign),
+      glass: lit('#F9C97F', '#FF9A2E', 0.32, ROUGH.glass),
+      glass2: lit('#F9DCA8', '#FFB45C', 0.26, ROUGH.glass),
+      sign: pastel('#B0361F', ROUGH.sign),
       cream: pastel('#FFF3E2', ROUGH.sign),
-      metal: pastel('#C9C2B8', ROUGH.metal),
-      pipe: pastel('#8A837B', ROUGH.metal),
+      metal: pastel('#B9B2A8', ROUGH.metal),
+      metal2: pastel('#918A80', ROUGH.metal),
       pot: pastel('#C99B79', ROUGH.trim),
-      green: pastel('#A9C79C', ROUGH.green),
-      lantern: pastel('#F6A85C', ROUGH.sign),
-      noren: pastel('#4E5B6B', ROUGH.cloth)
+      green: pastel('#9FBE93', ROUGH.green),
+      lantern: lit('#F6A85C', '#FF9A3C', 0.38, ROUGH.sign),
+      noren: pastel('#3E4B59', ROUGH.cloth),
+      flameOuter: lit('#F0782C', '#FF5E14', 0.44, ROUGH.sign),
+      flameInner: lit('#FBC15E', '#FFB53C', 0.44, ROUGH.sign),
+      meat: pastel('#A34E36', 0.72),
+      coal: lit('#6E4A3A', '#FF6A1E', 0.55, 0.9),
+      paper: pastel('#FFF4E6', ROUGH.sign)
     };
 
-    var W = 0.82, D = 0.68;
-    var H1 = 1.22, BAND = 0.06, H2 = 0.66;
+    var W = 0.80, D = 0.66;
+    var H1 = 1.10, BAND = 0.06, H2 = 0.60;
     var zf = D / 2;
     var baseY = 0.05;
     var y1Top = baseY + H1;
@@ -3016,77 +3423,124 @@
     var y2Top = y2Bot + H2;
 
     B.add(roundedBox(W + 0.05, baseY, D + 0.04, 0.016, 0.010), M.base, 'plinth', [0, baseY / 2, 0]);
-    // 1층 다크우드 벽 + 세로 목재 띠
     B.add(roundedBox(W, H1, D, 0.038, 0.015), M.wall1, 'wall-1f', [0, baseY + H1 / 2, 0]);
     [-0.30, -0.10, 0.10, 0.30].forEach(function (x, i) {
-      B.add(roundedBox(0.024, H1 - 0.02, 0.024, 0.008, 0.006), M.wood, 'wood-post-' + i, [x, baseY + (H1 - 0.02) / 2, zf - 0.012]);
+      B.add(roundedBox(0.024, H1 - 0.02, 0.022, 0.008, 0.006), M.wood, 'wood-post-' + i, [x, baseY + (H1 - 0.02) / 2, zf - 0.014]);
     });
     B.add(roundedBox(W + 0.03, BAND, D + 0.03, 0.012, 0.009), M.wood2, 'floor-band', [0, y1Top + BAND / 2, 0]);
-    // 2층 웜오렌지 벽
     B.add(roundedBox(W - 0.02, H2, D - 0.02, 0.036, 0.014), M.wall2, 'wall-2f', [0, y2Bot + H2 / 2, 0]);
-    B.add(roundedBox(W + 0.03, 0.05, D + 0.03, 0.014, 0.010), M.trim, 'cornice', [0, y2Top + 0.025, 0]);
-    B.add(roundedBox(W - 0.05, 0.030, D - 0.05, 0.012, 0.008), M.roof, 'roof-slab', [0, y2Top + 0.056, 0]);
+    B.add(roundedBox(W + 0.03, 0.048, D + 0.03, 0.014, 0.010), M.trim, 'cornice', [0, y2Top + 0.024, 0]);
+    B.add(roundedBox(W - 0.05, 0.028, D - 0.05, 0.012, 0.008), M.roof, 'roof-slab', [0, y2Top + 0.054, 0]);
+    var roofTop = y2Top + 0.068;
 
-    // ---- 1층: 카운터 창 + 노렌 출입문 + 간판 ----
-    windowUnit(B, M, { name: 'counter-win', x: -0.17, y: baseY + 0.46, z: zf, w: 0.34, h: 0.36, mullions: 1, glass: M.glass, bar: 0.014 });
-    B.add(roundedBox(0.38, 0.022, 0.07, 0.010, 0.007), M.wood, 'counter-shelf', [-0.17, baseY + 0.262, zf + 0.036]);
-    doorUnit(B, M, { name: 'door', x: 0.205, y: baseY + 0.33, z: zf, w: 0.17, h: 0.64, glass: M.glassCool });
-    noren(B, M, { name: 'noren', x: 0.205, y: baseY + 0.725, z: zf + 0.044, w: 0.22, h: 0.13, strips: 3, mat: M.noren });
-    signBoard(B, M, { name: 'sign-1f', x: 0.0, y: y1Top - 0.115, z: zf, w: 0.56, h: 0.105, mat: M.wood2 });
-    B.add(roundedBox(0.15, 0.022, 0.020, 0.008, 0.006), M.cream, 'sign-bar-1', [-0.10, y1Top - 0.118, zf + 0.033]);
-    B.add(roundedBox(0.09, 0.022, 0.020, 0.008, 0.006), M.cream, 'sign-bar-2', [0.075, y1Top - 0.118, zf + 0.033]);
-
-    // 처마 등불 3개 (2층 바닥 띠 아래)
-    [-0.26, 0.0, 0.26].forEach(function (x, i) {
-      lantern(B, M, x, y1Top + 0.02, zf + 0.058, 1.15);
+    /* 1층: 카운터 창 + 노렌 출입문 + 간판 */
+    windowUnit(B, M, {
+      name: 'counter-win', x: -0.175, y: baseY + 0.520, z: zf, w: 0.320, h: 0.350,
+      mullions: 1, bar: 0.014, glass: M.glass, frame: M.wood
+    });
+    B.add(roundedBox(0.360, 0.022, 0.075, 0.010, 0.007), M.wood, 'counter-shelf', [-0.175, baseY + 0.325, zf + 0.038]);
+    plate(B, M, B.root, -0.245, baseY + 0.347, zf + 0.040, 0.042, M.cream);
+    plate(B, M, B.root, -0.130, baseY + 0.347, zf + 0.040, 0.038, M.cream);
+    doorUnit(B, M, { name: 'door', x: 0.215, y: baseY + 0.320, z: zf, w: 0.170, h: 0.640, glass: M.glass2, frame: M.wood2 });
+    noren(B, M, { name: 'noren', x: 0.215, y: baseY + 0.700, z: zf + 0.046, w: 0.220, h: 0.130, strips: 3, mat: M.noren });
+    B.add(roundedBox(0.220, 0.030, 0.078, 0.012, 0.008), M.base, 'step', [0.215, 0.015, zf + 0.048]);
+    signBoard(B, M, { name: 'sign-1f', x: 0.0, y: y1Top - 0.096, z: zf, w: 0.560, h: 0.078, mat: M.wood2 });
+    B.add(roundedBox(0.140, 0.018, 0.016, 0.007, 0.004), M.cream, 'sign-bar-1', [-0.090, y1Top - 0.096, zf + 0.030]);
+    B.add(roundedBox(0.080, 0.018, 0.016, 0.007, 0.004), M.cream, 'sign-bar-2', [0.075, y1Top - 0.096, zf + 0.030]);
+    [-0.255, 0.0, 0.255].forEach(function (x) {
+      lantern(B, M, x, y1Top + 0.030, zf + 0.060, 1.10);
     });
 
-    // ---- 2층: 창 2개 + 세로 간판 ----
-    windowUnit(B, M, { name: 'up-win-l', x: -0.17, y: y2Bot + 0.34, z: zf - 0.01, w: 0.20, h: 0.30, mullions: 1, sill: true, glass: M.glass });
-    windowUnit(B, M, { name: 'up-win-r', x: 0.17, y: y2Bot + 0.34, z: zf - 0.01, w: 0.20, h: 0.30, mullions: 1, sill: true, glass: M.glass });
-    B.add(roundedBox(0.062, 0.36, 0.05, 0.012, 0.008), M.sign, 'v-sign', [W / 2 - 0.055, y2Bot + 0.34, zf + 0.032]);
-    B.add(roundedBox(0.040, 0.070, 0.020, 0.008, 0.006), M.cream, 'v-sign-plate-1', [W / 2 - 0.055, y2Bot + 0.42, zf + 0.064]);
-    B.add(roundedBox(0.040, 0.060, 0.020, 0.008, 0.006), M.cream, 'v-sign-plate-2', [W / 2 - 0.055, y2Bot + 0.28, zf + 0.064]);
+    /* 2층: 따뜻한 노란 창 2개 + 메뉴판 */
+    windowUnit(B, M, {
+      name: 'up-win-l', x: -0.185, y: y2Bot + 0.330, z: zf - 0.010, w: 0.200, h: 0.300,
+      mullions: 1, sill: true, glass: M.glass, frame: M.wood2
+    });
+    windowUnit(B, M, {
+      name: 'up-win-r', x: 0.115, y: y2Bot + 0.330, z: zf - 0.010, w: 0.200, h: 0.300,
+      mullions: 1, sill: true, glass: M.glass, frame: M.wood2
+    });
+    menuBoard(B, M, { name: 'up-menu', x: 0.290, y: y2Bot + 0.330, z: zf, w: 0.070, h: 0.180, lines: 4, ink: M.sign });
 
-    // 연통(굴뚝) — 건물 뒤 오른쪽에서 지붕 위까지
-    chimney(B, M, W / 2 - 0.09, 0, -D / 2 + 0.10, 2.30, 0.042);
-    chimney(B, M, -W / 2 + 0.10, 0, -D / 2 + 0.09, 2.02, 0.030);
+    /* 꼬치 간판 — 2층 오른쪽 벽에 걸린 원형 판 */
+    B.add(horizontalCylinderGeo(0.008, 0.075, 0.004), M.metal, 'skewer-arm', [W / 2 + 0.008, y2Bot + 0.430, 0.030]);
+    B.add(cylinderGeo(0.090, 0.024, 0.006), M.sign, 'skewer-disc', [W / 2 + 0.062, y2Bot + 0.340, 0.030], [Math.PI / 2, 0, Math.PI / 2]);
+    B.add(cylinderGeo(0.062, 0.028, 0.006), M.cream, 'skewer-disc-face', [W / 2 + 0.062, y2Bot + 0.340, 0.030], [Math.PI / 2, 0, Math.PI / 2]);
+    skewer(B, M, { x: W / 2 + 0.080, y: y2Bot + 0.340, z: 0.030, s: 0.60, rotZ: -22 });
 
-    // 입구 단 · 화분
-    B.add(roundedBox(0.24, 0.032, 0.07, 0.012, 0.008), M.base, 'step', [0.205, 0.016, zf + 0.05]);
-    pottedPlant(B, M, -0.34, zf - 0.02, 0.9);
-    pottedPlant(B, M, 0.34, zf - 0.02, 0.9);
+    /* 지붕: 배기 후드 + 덕트 */
+    exhaustHood(B, M, { x: -0.170, y: roofTop, z: -0.150, s: 0.92 });
+
+    /* 지붕: 숯불 불판 + 꼬치 (고기집다운 조형) */
+    B.add(roundedBox(0.360, 0.048, 0.240, 0.016, 0.010), M.metal2, 'grill-pan', [-0.080, roofTop + 0.024, 0.115]);
+    B.add(roundedBox(0.300, 0.024, 0.185, 0.010, 0.006), M.coal, 'grill-coals', [-0.080, roofTop + 0.058, 0.115]);
+    for (var gi = 0; gi < 4; gi++) {
+      B.add(roundedBox(0.320, 0.010, 0.014, 0.004, 0.003), M.metal, 'grill-grate-' + gi,
+        [-0.080, roofTop + 0.072, 0.055 + gi * 0.040]);
+    }
+    [-0.165, -0.025].forEach(function (x, i) {
+      B.add(roundedBox(0.082, 0.030, 0.062, 0.012, 0.008), M.meat, 'grill-meat-' + i, [x, roofTop + 0.084, 0.090]);
+      B.add(roundedBox(0.070, 0.028, 0.054, 0.012, 0.008), M.meat, 'grill-meat2-' + i, [x + 0.010, roofTop + 0.084, 0.155]);
+    });
+    steam(B, M, -0.130, roofTop + 0.100, 0.110, 0.85);
+
+    /* 지붕 앞쪽 세로 간판 — 불꽃 + 꼬치 */
+    var sy = roofTop;
+    B.add(roundedBox(0.190, 0.470, 0.036, 0.014, 0.008), M.wood2, 'vsign-frame', [0.235, sy + 0.240, zf - 0.070]);
+    B.add(roundedBox(0.158, 0.430, 0.024, 0.010, 0.006), M.sign, 'vsign-face', [0.235, sy + 0.240, zf - 0.052]);
+    flame(B, M, 0.235, sy + 0.320, zf - 0.036, 1.15);
+    B.add(roundedBox(0.105, 0.014, 0.014, 0.006, 0.004), M.cream, 'vsign-bar-1', [0.235, sy + 0.280, zf - 0.034]);
+    skewer(B, M, { x: 0.235, y: sy + 0.200, z: zf - 0.034, s: 0.90, rotZ: -22 });
+    B.add(roundedBox(0.105, 0.014, 0.014, 0.006, 0.004), M.cream, 'vsign-bar-2', [0.235, sy + 0.065, zf - 0.034]);
+    [-1, 1].forEach(function (s, i) {
+      B.add(roundedBox(0.020, 0.075, 0.020, 0.006, 0.004), M.wood2, 'vsign-post-' + i,
+        [0.245 + s * 0.060, sy + 0.018, zf - 0.070]);
+    });
+
+    /* 화분 */
+    pottedPlant(B, M, -0.330, zf - 0.070, 0.90);
+    ventPipe(B, M, W / 2 - 0.150, roofTop, -D / 2 + 0.120, 0.075);
 
     return B.root;
   }
 
   /* =====================================================================
-     6. 루프탑 식당 (2층)
+     6. 루프탑 · 버거 (2층) — 옥상 버거 조형 간판 + 루프탑 다이닝
      ===================================================================== */
   function buildRooftop2F() {
     var B = new Builder('rooftop2f', '루프탑');
     var M = {
       wall1: pastel('#CFE7DC', ROUGH.wall),
-      wall2: pastel('#E4F2EA', ROUGH.wall),
+      wall2: pastel('#E7F3EC', ROUGH.wall),
       deck: pastel('#F7F2E7', ROUGH.trim),
-      trim: pastel('#FBFDFB', ROUGH.trim),
+      trim: pastel('#FCFEFC', ROUGH.trim),
       base: pastel('#DCE7E0', ROUGH.trim),
       roof: pastel('#F2F7F2', ROUGH.roof),
-      clothA: pastel('#8FC7B1', ROUGH.cloth),
+      clothA: pastel('#6FB79F', ROUGH.cloth),
       clothB: pastel('#FCFDFB', ROUGH.cloth),
       frame: pastel('#F6FBF8', ROUGH.trim),
-      glass: pastel('#D8EAE6', ROUGH.glass),
-      sign: pastel('#6FAF97', ROUGH.sign),
+      glass: lit('#F9DCA6', '#FFB45C', 0.28, ROUGH.glass),
+      glass2: lit('#F5E4C4', '#FFC478', 0.22, ROUGH.glass),
+      sign: pastel('#4E9C81', ROUGH.sign),
       cream: pastel('#FFFFFF', ROUGH.sign),
       wood: pastel('#BE9778', ROUGH.wood),
-      wood2: pastel('#A98163', ROUGH.wood),
+      wood2: pastel('#8F6A4C', ROUGH.wood),
       metal: pastel('#D6DEDA', ROUGH.metal),
       pot: pastel('#CFA184', ROUGH.trim),
-      green: pastel('#AFCEA6', ROUGH.green)
+      green: pastel('#A5C99C', ROUGH.green),
+      plate: pastel('#FFFDF8', ROUGH.sign),
+      bun: pastel('#E0A85F', ROUGH.sign),
+      patty: pastel('#6F3E28', 0.74),
+      cheese: pastel('#F6C445', ROUGH.sign),
+      lettuce: pastel('#7FC15E', ROUGH.green),
+      tomato: pastel('#D9503C', ROUGH.sign),
+      seed: pastel('#FFF6DE', ROUGH.sign),
+      parasol: pastel('#6FB79F', ROUGH.cloth),
+      paper: pastel('#FFFFFF', ROUGH.sign)
     };
 
-    var W = 0.82, D = 0.66;
-    var H1 = 1.20, BAND = 0.06, H2 = 0.64;
+    var W = 0.80, D = 0.64;
+    var H1 = 1.10, BAND = 0.06, H2 = 0.60;
     var zf = D / 2;
     var baseY = 0.05;
     var y1Top = baseY + H1;
@@ -3098,39 +3552,55 @@
     B.add(roundedBox(W + 0.03, BAND, D + 0.03, 0.012, 0.009), M.trim, 'floor-band', [0, y1Top + BAND / 2, 0]);
     B.add(roundedBox(W - 0.02, H2, D - 0.02, 0.036, 0.014), M.wall2, 'wall-2f', [0, y2Bot + H2 / 2, 0]);
 
-    // 옥상 바닥판 + 낮은 난간
+    /* 옥상 바닥판 + 난간 */
     B.add(roundedBox(W + 0.04, 0.05, D + 0.04, 0.014, 0.010), M.trim, 'roof-cornice', [0, y2Top + 0.025, 0]);
     var deckY = y2Top + 0.05;
     B.add(roundedBox(W - 0.04, 0.026, D - 0.04, 0.010, 0.007), M.deck, 'roof-deck', [0, deckY + 0.013, 0]);
     var deckTop = deckY + 0.026;
-    railing(B, M, { name: 'roof-rail-f', x: 0, y: deckTop, z: zf - 0.02, w: W - 0.06, h: 0.085, balusters: 7 });
-    railing(B, M, { name: 'roof-rail-l', x: -W / 2 + 0.03, y: deckTop, z: 0, w: 0.42, h: 0.085, balusters: 4, rotY: Math.PI / 2 });
+    railing(B, M, { name: 'roof-rail-f', x: 0, y: deckTop, z: zf - 0.020, w: W - 0.06, h: 0.100, balusters: 7 });
+    railing(B, M, { name: 'roof-rail-l', x: -(W / 2 - 0.025), y: deckTop, z: 0, w: D - 0.10, h: 0.100, balusters: 4, rotY: Math.PI / 2 });
+    railing(B, M, { name: 'roof-rail-r', x: W / 2 - 0.025, y: deckTop, z: 0, w: D - 0.10, h: 0.100, balusters: 4, rotY: Math.PI / 2 });
 
-    // 옥상 파라솔 + 테이블 + 화분
-    parasol(B, M, -0.10, deckTop, -0.12, 1.0, M.clothA, 0.135, 0.29);
-    roundTable(B, M, -0.10, deckTop, -0.12, 0.9);
-    pottedPlant(B, M, 0.28, -0.18, 0.8);
+    /* 1층: 어닝 + 쇼윈도 + 출입문 */
+    windowUnit(B, M, {
+      name: 'shop-win', x: -0.085, y: baseY + 0.470, z: zf, w: 0.390, h: 0.480,
+      mullions: 1, tracks: 1, sill: true, frame: M.wood
+    });
+    doorUnit(B, M, { name: 'shop-door', x: 0.245, y: baseY + 0.320, z: zf, w: 0.170, h: 0.640, glass: M.glass, frame: M.wood });
+    B.add(roundedBox(0.215, 0.030, 0.078, 0.012, 0.008), M.base, 'step', [0.245, 0.015, zf + 0.048]);
+    awningUnit(B, M, { name: 'awning', x: -0.070, y: y1Top - 0.300, z: zf, w: 0.430, depth: 0.135, tilt: 21, strips: 7 });
+    signBoard(B, M, { name: 'sign-1f', x: 0.020, y: y1Top - 0.100, z: zf, w: 0.500, h: 0.082 });
+    B.add(roundedBox(0.130, 0.020, 0.016, 0.007, 0.004), M.cream, 'sign-bar-1', [-0.080, y1Top - 0.100, zf + 0.030]);
+    B.add(roundedBox(0.085, 0.020, 0.016, 0.007, 0.004), M.cream, 'sign-bar-2', [0.070, y1Top - 0.100, zf + 0.030]);
 
-    // ---- 1층: 어닝 쇼윈도 + 출입문 ----
-    windowUnit(B, M, { name: 'shop-win', x: -0.13, y: baseY + 0.40, z: zf, w: 0.38, h: 0.48, mullions: 1, sill: true });
-    B.add(roundedBox(0.34, 0.020, 0.016, 0.006, 0.004), M.cream, 'shop-shelf', [-0.13, baseY + 0.32, zf + 0.043]);
-    doorUnit(B, M, { name: 'shop-door', x: 0.215, y: baseY + 0.33, z: zf, w: 0.175, h: 0.66 });
-    awningUnit(B, M, { name: 'awning', x: -0.11, y: y1Top - 0.335, z: zf, w: 0.36, depth: 0.12, tilt: 22, strips: 6 });
-    signBoard(B, M, { name: 'sign-1f', x: -0.10, y: y1Top - 0.105, z: zf, w: 0.50, h: 0.11 });
-    B.add(roundedBox(0.13, 0.024, 0.020, 0.008, 0.006), M.cream, 'sign-bar-1', [-0.16, y1Top - 0.108, zf + 0.033]);
-    B.add(roundedBox(0.085, 0.024, 0.020, 0.008, 0.006), M.cream, 'sign-bar-2', [0.02, y1Top - 0.108, zf + 0.033]);
-    B.add(roundedBox(0.045, 0.024, 0.020, 0.008, 0.006), M.cream, 'sign-bar-3', [0.135, y1Top - 0.108, zf + 0.033]);
+    /* 2층 큰 창 2개 */
+    windowUnit(B, M, {
+      name: 'up-win-l', x: -0.185, y: y2Bot + 0.320, z: zf - 0.010, w: 0.210, h: 0.320,
+      mullions: 1, sill: true, glass: M.glass2
+    });
+    windowUnit(B, M, {
+      name: 'up-win-r', x: 0.185, y: y2Bot + 0.320, z: zf - 0.010, w: 0.210, h: 0.320,
+      mullions: 1, sill: true, glass: M.glass2
+    });
+    B.add(roundedBox(W - 0.10, 0.020, 0.045, 0.008, 0.006), M.trim, '2f-sill-band', [0, y2Bot + 0.100, zf + 0.004]);
 
-    // ---- 2층: 큰 창 2개 ----
-    windowUnit(B, M, { name: 'up-win-l', x: -0.19, y: y2Bot + 0.32, z: zf - 0.01, w: 0.22, h: 0.32, mullions: 1, sill: true });
-    windowUnit(B, M, { name: 'up-win-r', x: 0.19, y: y2Bot + 0.32, z: zf - 0.01, w: 0.22, h: 0.32, mullions: 1, sill: true });
-    B.add(roundedBox(W - 0.10, 0.022, 0.05, 0.008, 0.006), M.trim, '2f-sill-band', [0, y2Bot + 0.11, zf + 0.004]);
+    /* 옥상 루프탑 다이닝 (앞 왼쪽) */
+    parasol(B, M, -0.185, deckTop, 0.020, 1.0, M.parasol, 0.185, 0.300);
+    B.add(cylinderGeo(0.078, 0.014, 0.005), M.wood, 'roof-table-top', [-0.185, deckTop + 0.150, 0.020]);
+    B.add(cylinderGeo(0.009, 0.140, 0.003), M.metal, 'roof-table-leg', [-0.185, deckTop, 0.020]);
+    plate(B, M, B.root, -0.205, deckTop + 0.164, 0.020, 0.030, M.plate);
+    plate(B, M, B.root, -0.163, deckTop + 0.164, 0.025, 0.030, M.plate);
+    chair(B, M, null, { name: 'roof-chair-a', x: -0.185, y: deckTop, z: -0.080, rotY: 0, s: 0.85 });
+    chair(B, M, null, { name: 'roof-chair-b', x: -0.185, y: deckTop, z: 0.125, rotY: Math.PI, s: 0.85 });
 
-    // 출입 단 · 매트 · 화분
-    B.add(roundedBox(0.24, 0.032, 0.07, 0.012, 0.008), M.base, 'step', [0.215, 0.016, zf + 0.05]);
-    B.add(roundedBox(0.18, 0.010, 0.075, 0.008, 0.005), M.trim, 'door-mat', [0.215, 0.008, zf + 0.095]);
-    pottedPlant(B, M, -0.335, zf - 0.02, 0.95);
-    ventPipe(B, M, W / 2 - 0.12, deckTop, -D / 2 + 0.12, 0.07);
+    /* 옥상 뒤쪽 대형 버거 조형 간판 */
+    B.add(roundedBox(0.430, 0.055, 0.340, 0.014, 0.010), M.wood, 'burger-plinth', [0.175, deckTop + 0.027, -0.110]);
+    burger(B, M, { x: 0.175, y: deckTop + 0.055, z: -0.095, s: 1.10, rotY: 0.35 });
+
+    /* 화분 · 매트 */
+    pottedPlant(B, M, 0.330, zf - 0.090, 0.75);
+    B.add(roundedBox(0.165, 0.010, 0.075, 0.008, 0.005), M.trim, 'door-mat', [0.245, 0.006, zf + 0.092]);
+    ventPipe(B, M, W / 2 - 0.090, deckTop, -D / 2 + 0.100, 0.060);
 
     return B.root;
   }
@@ -3139,12 +3609,12 @@
      생성 · 공개
      ===================================================================== */
   var TYPES = [
-    { id: 'korean1f', label: '한식', full: '한식 · 밥집', build: buildKorean1F },
+    { id: 'korean1f', label: '한식', full: '한식 · 국밥', build: buildKorean1F },
     { id: 'bistro1f', label: '분식', full: '분식 · 면집', build: buildBistro1F },
-    { id: 'cafe1f', label: '카페', full: '카페 · 디저트', build: buildCafe1F },
+    { id: 'cafe1f', label: '카페', full: '카페 · 베이커리', build: buildCafe1F },
     { id: 'brunch2f', label: '브런치', full: '양식 · 브런치', build: buildBrunch2F },
-    { id: 'grill2f', label: '고기', full: '고기 · 이자카야', build: buildGrill2F },
-    { id: 'rooftop2f', label: '루프탑', full: '루프탑 식당', build: buildRooftop2F }
+    { id: 'grill2f', label: '고기', full: '고기 · 구이', build: buildGrill2F },
+    { id: 'rooftop2f', label: '루프탑', full: '루프탑 · 버거', build: buildRooftop2F }
   ];
 
   /* 2026-12-11 이전 앱·지도 저장값의 건물 키 → 새 6종 */
@@ -3170,7 +3640,7 @@
     var def = BY_ID[normalizeType(type)];
     if (!def) return null;
     var root = def.build();
-    root.scale.setScalar(SCALE);   // 일괄 확대 (캐릭터 3.40 은 그대로)
+    root.scale.setScalar(SCALE);
     root.userData.scale = SCALE;
     root.updateMatrixWorld(true);
     var box = new THREE.Box3().setFromObject(root);
@@ -3185,7 +3655,7 @@
   }
 
   global.PastelBuildings = {
-    version: '2.0',
+    version: '3.0',
     types: TYPES.map(function (t) { return { id: t.id, label: t.label, full: t.full }; }),
     ids: TYPES.map(function (t) { return t.id; }),
     aliases: ALIASES,
